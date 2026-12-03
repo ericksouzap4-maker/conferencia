@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QR Codes e Busca - Mapa de Carga P4</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',sans-serif;background:#0f0f1a;color:#e2e8f0;padding:24px 16px 60px}
+.titulo-app{font-size:12px;letter-spacing:4px;color:#4b5563;text-transform:uppercase;text-align:center;margin-bottom:8px}
+h1{font-size:26px;font-weight:900;text-align:center;color:#fff;margin-bottom:24px}
+h2{font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#1d6ef5;border-left:3px solid #1d6ef5;padding-left:12px;margin:28px auto 16px;max-width:900px}
+.busca{max-width:900px;margin:0 auto;background:#1a1a2e;border:1px solid #2a2a4a;border-radius:16px;padding:20px}
+.busca label{display:block;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#6b7280;margin-bottom:8px}
+.busca input{width:100%;padding:14px 16px;background:#0f0f1a;border:1px solid #2a2a4a;border-radius:10px;color:#fff;font-size:18px;outline:none;font-family:monospace}
+.busca input:focus{border-color:#1d6ef5}
+.info{font-size:12px;color:#6b7280;margin-top:10px}
+.resultados{max-width:900px;margin:16px auto 0;display:grid;gap:12px}
+.res{background:#1a1a2e;border:1px solid #2a2a4a;border-radius:14px;padding:16px;display:flex;gap:16px;align-items:center}
+.res.ok{border-color:#166534;background:#0f2a1a}
+.res .qr{background:#fff;padding:8px;border-radius:8px;min-width:136px;display:flex;justify-content:center}
+.res .dados{flex:1;min-width:0}
+.res .pat{font-size:20px;font-weight:900;font-family:monospace;color:#fff;letter-spacing:1px}
+.res .nome{font-size:14px;color:#e2e8f0;margin-top:2px}
+.res .local{font-size:13px;color:#9ca3af;margin-top:2px}
+.badge{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700}
+.badge.ok{background:#14532d;color:#86efac}
+.badge.pend{background:#374151;color:#d1d5db}
+.res .conf{font-size:12px;color:#86efac;margin-top:4px}
+.res .acoes{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-block;padding:10px 18px;border-radius:8px;border:none;font-size:14px;font-weight:700;cursor:pointer;text-decoration:none;color:#fff;background:#1d6ef5}
+.btn.sec{background:transparent;border:1px solid #2a2a4a;color:#9ca3af}
+.grid{max-width:900px;margin:0 auto;display:flex;flex-wrap:wrap;gap:20px;justify-content:center}
+.card{background:#fff;color:#000;border-radius:14px;padding:18px;text-align:center;width:240px}
+.card h3{font-size:18px;font-weight:900;margin-bottom:4px}
+.card p{font-size:12px;color:#555;margin-bottom:12px}
+.card .qr{display:flex;justify-content:center;margin-bottom:10px}
+.card .inst{font-size:11px;color:#888}
+.card a{display:inline-block;margin-top:8px;font-size:12px;color:#1d4ed8}
+.topo-acoes{max-width:900px;margin:0 auto;text-align:right}
+@media (max-width:560px){.res{flex-direction:column;align-items:flex-start}}
+@media print{
+  body{background:#fff;padding:0}
+  .busca,.titulo-app,h1,.topo-acoes,.acoes,.card a,.info{display:none!important}
+  h2{color:#000;border-color:#000}
+  .res{border:1px solid #ccc;background:#fff!important;color:#000;break-inside:avoid}
+  .res .pat,.res .nome{color:#000}
+  .card{border:1px solid #ccc;break-inside:avoid}
+  body.so-busca #sec-categorias{display:none}
+}
+</style>
+</head>
+<body>
+<div class="titulo-app">P4 - Mapa de Carga - 39a Cia PM</div>
+<h1>QR Codes e Busca por Patrimonio</h1>
+
+<div class="busca">
+  <label for="q">Buscar por numero de patrimonio</label>
+  <input type="search" id="q" placeholder="Ex: 9010577-6 ou 9010577" autocomplete="off" inputmode="search" oninput="buscar()" disabled>
+  <div class="info" id="info">Carregando itens da planilha...</div>
+</div>
+<div class="resultados" id="resultados"></div>
+
+<div id="sec-categorias">
+  <h2>QR Codes por categoria</h2>
+  <div class="topo-acoes"><button class="btn sec" onclick="imprimirCategorias()">Imprimir QR Codes de categoria</button></div>
+  <div class="grid" id="grid-cat" style="margin-top:16px"></div>
+</div>
+
+<script>
+var WEB_APP = 'https://script.google.com/macros/s/AKfycbz7LQwsrslCW-DegkBmHC7QSWW43-DwSPHq7FfHvPVJEzYiFD5KLGuDTeHTToDh4jrYow/exec';
+var BASE = 'https://ericksouzap4-maker.github.io/conferencia/';
+var TODOS = [];
+
+function semAcento(s) {
+  return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
+}
+// Normaliza patrimonio: so digitos/letras, sem zeros a esquerda
+function normPat(s) {
+  return semAcento(s).replace(/[^A-Z0-9]/g, '').replace(/^0+/, '');
+}
+
+var CATEGORIAS = [
+  { tipo: 'VIATURAS', titulo: 'VIATURAS', filtro: function(i) { return semAcento(i.nome).indexOf('VIATURA') === 0; } },
+  { tipo: 'RADIOS',   titulo: 'RADIOS',   filtro: function(i) { return semAcento(i.nome).indexOf('RADIO') === 0; } }
+];
+
+function qr(el, texto, tam) {
+  new QRCode(el, { text: texto, width: tam, height: tam, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+}
+
+function renderCategorias() {
+  var grid = document.getElementById('grid-cat');
+  grid.innerHTML = '';
+  CATEGORIAS.forEach(function(c) {
+    var itens = TODOS.filter(c.filtro);
+    var conf = itens.filter(function(i) { return i.status === 'CONFERIDO'; }).length;
+    var url = BASE + 'categoria.html?tipo=' + c.tipo;
+    var card = document.createElement('div'); card.className = 'card';
+    var h = document.createElement('h3'); h.textContent = c.titulo; card.appendChild(h);
+    var p = document.createElement('p'); p.textContent = itens.length + ' itens - ' + conf + ' conferidos'; card.appendChild(p);
+    var q = document.createElement('div'); q.className = 'qr'; card.appendChild(q);
+    var inst = document.createElement('div'); inst.className = 'inst'; inst.textContent = 'Escaneie para conferir'; card.appendChild(inst);
+    var a = document.createElement('a'); a.href = 'categoria.html?tipo=' + c.tipo; a.textContent = 'Abrir conferencia'; card.appendChild(a);
+    grid.appendChild(card);
+    qr(q, url, 180);
+  });
+}
+
+function fmtData(str) {
+  if (!str) return '';
+  if (/^\d{2}\/\d{2}\/\d{4}/.test(str)) return str;
+  var d = new Date(str);
+  if (isNaN(d)) return str;
+  function z(n) { return String(n).padStart(2, '0'); }
+  return z(d.getDate()) + '/' + z(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + z(d.getHours()) + ':' + z(d.getMinutes());
+}
+
+function buscar() {
+  var bruto = document.getElementById('q').value;
+  var q = normPat(bruto);
+  var box = document.getElementById('resultados');
+  var info = document.getElementById('info');
+  box.innerHTML = '';
+  if (!q) { info.textContent = TODOS.length + ' itens carregados. Digite o numero do patrimonio.'; return; }
+  var achados = TODOS.filter(function(i) { return normPat(i.patrimonio).indexOf(q) >= 0; });
+  // exato primeiro
+  achados.sort(function(a, b) { return (normPat(b.patrimonio) === q) - (normPat(a.patrimonio) === q); });
+  if (!achados.length) { info.textContent = 'Nenhum item encontrado com "' + bruto.trim() + '".'; return; }
+  info.textContent = achados.length + ' item(ns) encontrado(s)' + (achados.length > 20 ? ' - mostrando os 20 primeiros' : '') + '.';
+  achados.slice(0, 20).forEach(function(i) {
+    var ok = i.status === 'CONFERIDO';
+    var r = document.createElement('div'); r.className = 'res' + (ok ? ' ok' : '');
+    var q1 = document.createElement('div'); q1.className = 'qr'; r.appendChild(q1);
+    var d = document.createElement('div'); d.className = 'dados';
+    var pat = document.createElement('div'); pat.className = 'pat'; pat.textContent = i.patrimonio; d.appendChild(pat);
+    var nome = document.createElement('div'); nome.className = 'nome'; nome.textContent = i.nome; d.appendChild(nome);
+    var loc = document.createElement('div'); loc.className = 'local'; loc.textContent = 'Local: ' + (i.local || '-'); d.appendChild(loc);
+    var b = document.createElement('span'); b.className = 'badge ' + (ok ? 'ok' : 'pend'); b.textContent = ok ? 'CONFERIDO' : 'PENDENTE'; d.appendChild(b);
+    if (ok) {
+      var c = document.createElement('div'); c.className = 'conf';
+      var sit = (i.situacao && i.situacao !== 'undefined') ? i.situacao : 'EM USO';
+      c.textContent = 'Por: ' + (i.confPor || '-') + ' | ' + fmtData(i.confData) + ' | ' + sit;
+      d.appendChild(c);
+    }
+    var ac = document.createElement('div'); ac.className = 'acoes';
+    var bc = document.createElement('a'); bc.className = 'btn'; bc.href = 'index.html?p=' + encodeURIComponent(i.patrimonio);
+    bc.textContent = ok ? 'Reconferir' : 'Conferir'; ac.appendChild(bc);
+    var bp = document.createElement('button'); bp.className = 'btn sec'; bp.textContent = 'Imprimir QR';
+    bp.onclick = function() { imprimirSo(r); }; ac.appendChild(bp);
+    d.appendChild(ac);
+    r.appendChild(d);
+    box.appendChild(r);
+    qr(q1, BASE + 'index.html?p=' + encodeURIComponent(i.patrimonio), 120);
+  });
+}
+
+function imprimirSo(el) {
+  var outros = Array.prototype.slice.call(document.querySelectorAll('.res')).filter(function(x) { return x !== el; });
+  outros.forEach(function(x) { x.style.display = 'none'; });
+  document.body.classList.add('so-busca');
+  window.print();
+  document.body.classList.remove('so-busca');
+  outros.forEach(function(x) { x.style.display = ''; });
+}
+
+function imprimirCategorias() {
+  var r = document.getElementById('resultados');
+  r.style.display = 'none';
+  window.print();
+  r.style.display = '';
+}
+
+fetch(WEB_APP + '?acao=todos_itens')
+  .then(function(r) { return r.json(); })
+  .then(function(d) {
+    TODOS = d;
+    var q = document.getElementById('q');
+    q.disabled = false;
+    var p = new URLSearchParams(location.search).get('p');
+    if (p) q.value = p;
+    renderCategorias();
+    buscar();
+    q.focus();
+  })
+  .catch(function() {
+    document.getElementById('info').textContent = 'Erro ao carregar itens. Verifique a conexao e recarregue.';
+  });
+</script>
+</body>
+</html>

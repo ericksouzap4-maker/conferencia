@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conferencia por Categoria</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Segoe UI,sans-serif;background:#0f0f1a;color:#e2e8f0;padding-bottom:100px}
+.cab{background:#1a1a2e;border-bottom:1px solid #2a2a4a;padding:18px 20px;position:sticky;top:0;z-index:10}
+.cab .sub{font-size:11px;letter-spacing:3px;color:#4b5563;text-transform:uppercase;margin-bottom:4px}
+.cab h1{font-size:20px;font-weight:800;color:#fff}
+.cab .ptxt{font-size:12px;color:#6b7280;margin-top:4px}
+.bbg{height:4px;background:#0f0f1a;margin-top:10px;border-radius:999px}
+.bfill{height:4px;background:#f59e0b;border-radius:999px;transition:width 0.3s}
+.cop{padding:14px 20px;background:#111827;border-bottom:1px solid #2a2a4a;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cop input{flex:1;min-width:160px;padding:10px 14px;background:#0f0f1a;border:1px solid #2a2a4a;border-radius:8px;color:#fff;font-size:14px;outline:none}
+.btr{padding:10px 14px;background:transparent;border:1px solid #2a2a4a;border-radius:8px;color:#6b7280;font-size:12px;cursor:pointer;white-space:nowrap}
+.filtro{padding:10px 20px 0}
+.filtro input{width:100%;padding:10px 14px;background:#0f0f1a;border:1px solid #2a2a4a;border-radius:8px;color:#fff;font-size:14px;outline:none}
+.lista{padding:12px 16px}
+.item{background:#1a1a2e;border:1px solid #2a2a4a;border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.item.ok{background:#1f1a0f;border-color:#f59e0b}
+.item.jaconf{background:#0f2a1a;border-color:#166534}
+.itopo{display:flex;align-items:flex-start;gap:12px}
+.chk{width:22px;height:22px;min-width:22px;accent-color:#f59e0b;cursor:pointer;margin-top:2px}
+.iinfo{flex:1}
+.ilocal{font-size:18px;font-weight:900;color:#f59e0b;letter-spacing:1px;font-family:monospace}
+.item.jaconf .ilocal{color:#4ade80}
+.inome{font-size:13px;color:#9ca3af;margin-top:3px}
+.ipat{font-size:12px;color:#6b7280;font-family:monospace;margin-top:2px}
+.iconf{font-size:11px;color:#4ade80;margin-top:4px}
+.idet{margin-top:10px;display:none}
+.idet select{width:100%;padding:8px 12px;background:#0f0f1a;border:1px solid #2a2a4a;border-radius:8px;color:#fff;font-size:13px;outline:none;margin-bottom:8px;cursor:pointer}
+.idet select option{background:#1a1a2e}
+.sit-em-uso{border-color:#22c55e!important;color:#22c55e!important}
+.sit-sucata{border-color:#ef4444!important;color:#ef4444!important}
+.sit-descarregar{border-color:#f59e0b!important;color:#f59e0b!important}
+.sit-manutencao{border-color:#38bdf8!important;color:#38bdf8!important}
+.idet textarea{width:100%;padding:8px 12px;background:#0f0f1a;border:1px solid #2a2a4a;border-radius:8px;color:#fff;font-size:13px;outline:none;resize:none;min-height:50px;font-family:inherit}
+.rodape{position:fixed;bottom:0;left:0;right:0;background:#1a1a2e;border-top:1px solid #2a2a4a;padding:14px 20px}
+.benv{width:100%;padding:16px;background:#f59e0b;border:none;border-radius:10px;color:#fff;font-size:17px;font-weight:700;cursor:pointer}
+.benv:disabled{background:#2a2a4a;color:#4a4a6a;cursor:not-allowed}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);align-items:center;justify-content:center;z-index:100}
+.modal.show{display:flex}
+.mbox{background:#1a1a2e;border-radius:16px;padding:32px 24px;max-width:340px;width:90%;text-align:center;border:1px solid #2a2a4a}
+.mic{font-size:56px;margin-bottom:12px}
+.mmsg{font-size:16px;font-weight:600;margin-bottom:6px}
+.mdet{font-size:13px;color:#6b7280}
+.erro,.loading{text-align:center;padding:40px 20px;color:#6b7280;font-size:14px}
+</style>
+</head>
+<body>
+<div id="loading" class="loading">Carregando itens...</div>
+<div id="erro" class="erro" style="display:none">Categoria nao encontrada.</div>
+<div id="app" style="display:none">
+  <div class="cab">
+    <div class="sub">P4 - Conferencia de Material</div>
+    <h1 id="titulo"></h1>
+    <div class="ptxt" id="ptxt">Carregando...</div>
+    <div class="bbg"><div class="bfill" id="bfill" style="width:0%"></div></div>
+  </div>
+  <div class="cop">
+    <input type="text" id="op" placeholder="Seu nome / matricula">
+    <button class="btr" onclick="trocar()">Trocar</button>
+  </div>
+  <div class="filtro"><input type="search" id="filtro" placeholder="Filtrar por prefixo, placa ou patrimonio..." oninput="filtrar()"></div>
+  <div class="lista" id="lista"></div>
+  <div class="rodape">
+    <button class="benv" id="btn" onclick="enviar()" disabled>ENVIAR CONFERENCIA</button>
+  </div>
+  <div class="modal" id="modal">
+    <div class="mbox">
+      <div class="mic" id="mic"></div>
+      <div class="mmsg" id="mmsg"></div>
+      <div class="mdet" id="mdet"></div>
+    </div>
+  </div>
+</div>
+<script>
+var WEB_APP = 'https://script.google.com/macros/s/AKfycbz7LQwsrslCW-DegkBmHC7QSWW43-DwSPHq7FfHvPVJEzYiFD5KLGuDTeHTToDh4jrYow/exec';
+
+function semAcento(s) {
+  return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
+}
+
+// Categorias conferidas por um unico QR (filtro pelo nome do item na planilha)
+var CATEGORIAS = {
+  VIATURAS: { titulo: 'VIATURAS', filtro: function(i) { return semAcento(i.nome).indexOf('VIATURA') === 0; } },
+  RADIOS:   { titulo: 'RADIOS',   filtro: function(i) { return semAcento(i.nome).indexOf('RADIO') === 0; } }
+};
+
+var params = new URLSearchParams(window.location.search);
+var TIPO = semAcento(params.get('tipo') || '');
+var CAT = CATEGORIAS[TIPO];
+var ITENS = [];
+var ST = {};
+
+function conferido(pat) { return (ST[pat] || {}).status === 'CONFERIDO'; }
+function sitAtual(pat) {
+  var s = (ST[pat] || {}).situacao;
+  return (s && s !== 'undefined') ? s : 'EM USO';
+}
+
+if (!CAT) {
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('erro').style.display = 'block';
+} else {
+  fetch(WEB_APP + '?acao=todos_itens')
+    .then(function(r) { return r.json(); })
+    .then(function(dados) {
+      ITENS = dados.filter(CAT.filtro).sort(function(a, b) {
+        return semAcento(a.local).localeCompare(semAcento(b.local));
+      });
+      // status vem junto em todos_itens
+      dados.forEach(function(i) {
+        ST[i.patrimonio] = { status: i.status, confPor: i.confPor, confData: i.confData, situacao: i.situacao, obs: i.obs };
+      });
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      document.getElementById('titulo').textContent = CAT.titulo + ' (' + ITENS.length + ')';
+      var n = localStorage.getItem('operador_nome') || '';
+      if (n) document.getElementById('op').value = n;
+      render();
+    })
+    .catch(function() {
+      document.getElementById('loading').style.display = 'none';
+      var e = document.getElementById('erro');
+      e.textContent = 'Erro ao carregar itens. Verifique a conexao.';
+      e.style.display = 'block';
+    });
+}
+
+function corSit(v) {
+  if (v === 'SUCATA') return 'sit-sucata';
+  if (v === 'A DESCARREGAR') return 'sit-descarregar';
+  if (v === 'EM MANUTENCAO') return 'sit-manutencao';
+  return 'sit-em-uso';
+}
+
+function criarItem(item) {
+  var pat = item.patrimonio;
+  var st = ST[pat] || {};
+  var conf = conferido(pat);
+  var sit = sitAtual(pat);
+
+  var div = document.createElement('div');
+  div.className = 'item' + (conf ? ' jaconf' : '');
+  div.id = 'i-' + pat;
+  div.setAttribute('data-busca', semAcento(pat + ' ' + item.local + ' ' + item.nome).replace(/[^A-Z0-9 ]/g, ''));
+
+  var itopo = document.createElement('div'); itopo.className = 'itopo';
+  var chk = document.createElement('input'); chk.type = 'checkbox'; chk.className = 'chk';
+  chk.id = 'c-' + pat; chk.checked = conf;
+  chk.onchange = function() { tog(chk, pat); };
+
+  var iinfo = document.createElement('div'); iinfo.className = 'iinfo';
+  var ilocal = document.createElement('div'); ilocal.className = 'ilocal'; ilocal.textContent = item.local || '(sem local)';
+  var inome = document.createElement('div'); inome.className = 'inome'; inome.textContent = item.nome;
+  var ipat = document.createElement('div'); ipat.className = 'ipat'; ipat.textContent = 'Pat: ' + pat;
+  iinfo.appendChild(ilocal); iinfo.appendChild(inome); iinfo.appendChild(ipat);
+  if (conf) {
+    var iconf = document.createElement('div'); iconf.className = 'iconf';
+    iconf.textContent = 'Ja conferido por: ' + (st.confPor || '') + ' | ' + sit;
+    iinfo.appendChild(iconf);
+  }
+  itopo.appendChild(chk); itopo.appendChild(iinfo);
+
+  var idet = document.createElement('div'); idet.className = 'idet'; idet.id = 'ob-' + pat;
+  if (conf) idet.style.display = 'block';
+  var sel = document.createElement('select'); sel.id = 'st-' + pat; sel.className = corSit(sit);
+  ['EM USO','SUCATA','A DESCARREGAR','EM MANUTENCAO'].forEach(function(op) {
+    var o = document.createElement('option'); o.value = op; o.textContent = op;
+    if (sit === op) o.selected = true;
+    sel.appendChild(o);
+  });
+  sel.onchange = function() { sel.className = corSit(sel.value); prog(); };
+  var ta = document.createElement('textarea'); ta.id = 'tx-' + pat;
+  ta.placeholder = 'Observacao (opcional)...'; ta.value = st.obs || '';
+  ta.oninput = prog;
+  idet.appendChild(sel); idet.appendChild(ta);
+
+  div.appendChild(itopo); div.appendChild(idet);
+  return div;
+}
+
+function render() {
+  var lista = document.getElementById('lista');
+  lista.innerHTML = '';
+  ITENS.forEach(function(item) { lista.appendChild(criarItem(item)); });
+  prog();
+}
+
+function filtrar() {
+  var q = semAcento(document.getElementById('filtro').value).replace(/[^A-Z0-9 ]/g, '');
+  ITENS.forEach(function(item) {
+    var d = document.getElementById('i-' + item.patrimonio);
+    d.style.display = (!q || d.getAttribute('data-busca').indexOf(q) >= 0 || d.getAttribute('data-busca').replace(/ /g, '').indexOf(q.replace(/ /g, '')) >= 0) ? '' : 'none';
+  });
+}
+
+function tog(chk, pat) {
+  var d = document.getElementById('i-' + pat);
+  var ob = document.getElementById('ob-' + pat);
+  if (conferido(pat) && !chk.checked) {
+    // Nao existe "desconferir": item ja conferido continua conferido
+    alert('Este item ja esta conferido e continuara conferido.');
+    chk.checked = true;
+    return;
+  }
+  if (chk.checked) { d.classList.add('ok'); ob.style.display = 'block'; }
+  else { d.classList.remove('ok'); ob.style.display = 'none'; }
+  prog();
+}
+
+// Somente itens novos, ou ja conferidos cuja situacao/obs foi alterada, sao enviados.
+// Assim nada que ja foi conferido tem data/conferente sobrescritos sem necessidade.
+function paraEnviar() {
+  var out = [];
+  ITENS.forEach(function(item) {
+    var p = item.patrimonio;
+    var chk = document.getElementById('c-' + p);
+    if (!chk || !chk.checked) return;
+    var sit = document.getElementById('st-' + p).value;
+    var obs = document.getElementById('tx-' + p).value.trim();
+    if (conferido(p)) {
+      var st = ST[p] || {};
+      if (sit === sitAtual(p) && obs === String(st.obs || '').trim()) return;
+    }
+    out.push({ patrimonio: p, obs: obs, situacao: sit });
+  });
+  return out;
+}
+
+function prog() {
+  var t = ITENS.length;
+  var c = ITENS.filter(function(i) { var k = document.getElementById('c-' + i.patrimonio); return k && k.checked; }).length;
+  var novos = paraEnviar().length;
+  var p = t > 0 ? Math.round(c / t * 100) : 0;
+  document.getElementById('ptxt').textContent = c + ' de ' + t + ' conferidos/marcados (' + p + '%)' + (novos ? ' - ' + novos + ' para enviar' : '');
+  document.getElementById('bfill').style.width = p + '%';
+  var b = document.getElementById('btn');
+  b.disabled = novos === 0;
+  b.textContent = novos ? 'ENVIAR CONFERENCIA (' + novos + ')' : 'ENVIAR CONFERENCIA';
+}
+
+function trocar() {
+  localStorage.removeItem('operador_nome');
+  document.getElementById('op').value = '';
+  document.getElementById('op').focus();
+}
+
+function enviar() {
+  var op = document.getElementById('op').value.trim();
+  if (!op) { alert('Digite seu nome ou matricula.'); return; }
+  localStorage.setItem('operador_nome', op);
+  var itens = paraEnviar();
+  if (!itens.length) return;
+  var btn = document.getElementById('btn');
+  btn.disabled = true;
+  btn.textContent = 'Enviando...';
+  fetch(WEB_APP, {
+    method: 'POST',
+    body: JSON.stringify({ tipo: 'comodo', itens: itens, operador: op })
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(d) {
+    document.getElementById('mic').textContent = d.sucesso ? '✅' : '❌';
+    document.getElementById('mmsg').textContent = d.sucesso ? d.confirmados + ' itens conferidos!' : 'Erro ao enviar';
+    document.getElementById('mdet').textContent = d.sucesso ? 'Registrado em ' + d.dataHora : (d.mensagem || '');
+    document.getElementById('modal').classList.add('show');
+    if (d.sucesso) setTimeout(function() { location.reload(); }, 3000);
+    else prog();
+  })
+  .catch(function() {
+    document.getElementById('mic').textContent = '❌';
+    document.getElementById('mmsg').textContent = 'Erro de conexao.';
+    document.getElementById('modal').classList.add('show');
+    setTimeout(function() { document.getElementById('modal').classList.remove('show'); prog(); }, 2500);
+  });
+}
+</script>
+</body>
+</html>

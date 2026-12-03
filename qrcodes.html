@@ -68,8 +68,8 @@ h2{font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;co
   <div class="grid" id="grid-cat" style="margin-top:16px"></div>
 </div>
 
+<script src="api.js?v=1"></script>
 <script>
-var WEB_APP = 'https://script.google.com/macros/s/AKfycbz7LQwsrslCW-DegkBmHC7QSWW43-DwSPHq7FfHvPVJEzYiFD5KLGuDTeHTToDh4jrYow/exec';
 var BASE = 'https://ericksouzap4-maker.github.io/conferencia/';
 var TODOS = [];
 
@@ -172,21 +172,22 @@ function imprimirCategorias() {
   r.style.display = '';
 }
 
-fetch(WEB_APP + '?acao=todos_itens')
-  .then(function(r) { return r.json(); })
-  .then(function(d) {
-    TODOS = d;
-    var q = document.getElementById('q');
-    q.disabled = false;
+var PRIMEIRA = true;
+API.todosItensRapido(function(d) {
+  TODOS = d;
+  var q = document.getElementById('q');
+  q.disabled = false;
+  if (PRIMEIRA) {
     var p = new URLSearchParams(location.search).get('p');
     if (p) q.value = p;
-    renderCategorias();
-    buscar();
     q.focus();
-  })
-  .catch(function() {
-    document.getElementById('info').textContent = 'Erro ao carregar itens. Verifique a conexao e recarregue.';
-  });
+    PRIMEIRA = false;
+  }
+  renderCategorias();
+  buscar();
+}).catch(function() {
+  if (!TODOS.length) API.erroCarregar(document.getElementById('info'));
+});
 </script>
 </body>
 </html>

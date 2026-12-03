@@ -86,11 +86,11 @@ body{font-family:Segoe UI,sans-serif;background:#0f0f1a;color:#e2e8f0;padding-bo
   </div>
 </div>
 
+<script src="api.js?v=1"></script>
 <script>
-var WEB_APP = 'https://script.google.com/macros/s/AKfycbz7LQwsrslCW-DegkBmHC7QSWW43-DwSPHq7FfHvPVJEzYiFD5KLGuDTeHTToDh4jrYow/exec';
 
 function semAcento(s) {
-  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
 }
 
 var EXCLUIR_NOMES = ['pistola','carabina','espingarda','radio transceptor','viatura'];
@@ -105,48 +105,40 @@ if (!LOCAL) {
   document.getElementById('loading').style.display = 'none';
   document.getElementById('erro-local').style.display = 'block';
 } else {
-  // Busca todos os itens e filtra pelo local
-  fetch(WEB_APP + '?acao=todos_itens')
-    .then(function(r) { return r.json(); })
-    .then(function(dados) {
-      // Filtra armas e locais ignorados
-      var filtrado = dados.filter(function(item) {
-        var nome = item.nome.toLowerCase();
-        var local = item.local.toLowerCase().trim();
-        var excluiNome = EXCLUIR_NOMES.some(function(e) { return nome.includes(e); });
-        var excluiLocal = IGNORAR_LOCAIS.some(function(l) { return local.startsWith(l); });
-        return !excluiNome && !excluiLocal;
-      });
-
-      // Filtra pelo local do QR (com normalização de acento)
-      ITENS = filtrado.filter(function(item) {
-        return semAcento(item.local) === semAcento(LOCAL);
-      });
-
-      if (ITENS.length === 0) {
-        document.getElementById('loading').style.display = 'none';
-        document.getElementById('erro-local').style.display = 'block';
-        return;
-      }
-
+  // Uma chamada so (todos_itens ja traz o status); abre com a copia local e atualiza depois
+  API.todosItensRapido(aplicarDados).catch(function() {
+    if (document.getElementById('app').style.display === 'none') {
       document.getElementById('loading').style.display = 'none';
-      document.getElementById('app').style.display = 'block';
-      document.getElementById('titulo-local').textContent = ITENS[0].local;
+      API.erroCarregar(document.getElementById('erro-local'));
+    }
+  });
+}
 
-      var n = localStorage.getItem('operador_nome') || '';
-      if (n) document.getElementById('op').value = n;
-
-      // Busca status dos itens conferidos
-      fetch(WEB_APP + '?acao=status_comodo')
-        .then(function(r) { return r.json(); })
-        .then(function(d) { ST = d; render(); })
-        .catch(function() { render(); });
-    })
-    .catch(function() {
-      document.getElementById('loading').style.display = 'none';
-      document.getElementById('erro-local').textContent = 'Erro ao carregar itens. Verifique a conexão.';
-      document.getElementById('erro-local').style.display = 'block';
-    });
+function aplicarDados(dados) {
+  ST = {};
+  dados.forEach(function(i) {
+    ST[i.patrimonio] = { status: i.status, confPor: i.confPor, confData: i.confData, situacao: i.situacao, obs: i.obs };
+  });
+  // Filtra armas e locais ignorados
+  var filtrado = dados.filter(function(item) {
+    var nome = String(item.nome).toLowerCase();
+    var local = String(item.local).toLowerCase().trim();
+    var excluiNome = EXCLUIR_NOMES.some(function(e) { return nome.includes(e); });
+    var excluiLocal = IGNORAR_LOCAIS.some(function(l) { return local.startsWith(l); });
+    return !excluiNome && !excluiLocal;
+  });
+  // Filtra pelo local do QR (com normalizacao de acento)
+  ITENS = filtrado.filter(function(item) { return semAcento(item.local) === semAcento(LOCAL); });
+  document.getElementById('loading').style.display = 'none';
+  if (ITENS.length === 0) {
+    document.getElementById('app').style.display = 'none';
+    document.getElementById('erro-local').style.display = 'block';
+    return;
+  }
+  document.getElementById('erro-local').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('titulo-local').textContent = ITENS[0].local;
+  API.preservar(render);
 }
 
 function pintarCard(div, sit) {
@@ -251,24 +243,39 @@ function enviar() {
   document.getElementById('btn').disabled = true;
   document.getElementById('btn').textContent = 'Enviando...';
 
-  fetch(WEB_APP, {
-    method: 'POST',
-    body: JSON.stringify({ tipo: 'comodo', itens: itens, operador: op })
-  })
-  .then(function(r) { return r.json(); })
+  API.enviar({ tipo: 'comodo', itens: itens, operador: op })
   .then(function(d) {
     document.getElementById('mic').textContent = d.sucesso ? '✅' : '❌';
-    document.getElementById('mmsg').textContent = d.sucesso ? d.confirmados + ' itens conferidos!' : 'Erro ao enviar';
-    document.getElementById('mdet').textContent = d.sucesso ? 'Registrado em ' + d.dataHora : '';
+    document.getElementById('mmsg').textContent = d.sucesso ? d.confirmados + ' itens conferidos!' : (d.mensagem || 'Erro ao enviar');
+    document.getElementById('mdet').textContent = d.sucesso ? 'Registrado em ' + d.dataHora : 'Toque em ENVIAR de novo.';
     document.getElementById('modal').classList.add('show');
-    if (d.sucesso) setTimeout(function() { location.reload(); }, 3000);
+    if (d.sucesso) {
+      // atualiza na tela sem recarregar a pagina (mais rapido)
+      itens.forEach(function(i) {
+        ST[i.patrimonio] = { status: 'CONFERIDO', confPor: op, confData: d.dataHora, situacao: i.situacao, obs: i.obs };
+      });
+      document.getElementById('lista').removeAttribute('data-mexeu');
+    }
+    setTimeout(function() { fecharModal(d.sucesso); }, 2500);
   })
   .catch(function() {
     document.getElementById('mic').textContent = '❌';
-    document.getElementById('mmsg').textContent = 'Erro de conexao.';
+    document.getElementById('mmsg').textContent = 'Nao foi enviado (sem conexao).';
+    document.getElementById('mdet').textContent = 'Verifique a internet e toque em ENVIAR de novo.';
     document.getElementById('modal').classList.add('show');
+    setTimeout(function() { fecharModal(false); }, 4000);
   });
 }
+
+// sucesso: redesenha com o que foi gravado; falha: mantem as marcacoes para reenviar
+function fecharModal(redesenhar) {
+  var m = document.getElementById('modal');
+  if (!m.classList.contains('show')) return;
+  m.classList.remove('show');
+  document.getElementById('btn').textContent = 'ENVIAR CONFERENCIA';
+  if (redesenhar === true) render(); else prog();
+}
+document.getElementById('modal').onclick = function() { fecharModal(document.getElementById('mic').textContent === '✅'); };
 </script>
 <script src="operador.js?v=1"></script>
 </body>

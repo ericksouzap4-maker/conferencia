@@ -89,9 +89,9 @@ body{font-family:'Segoe UI',sans-serif;background:#0f0f1a;color:#e2e8f0}
 </div>
 <div id="saida"></div>
 
+<script src="api.js?v=1"></script>
 <script>
 // Implantacao CORRETA do Apps Script (a mesma usada pelas paginas do site)
-var WEB_APP = 'https://script.google.com/macros/s/AKfycbz7LQwsrslCW-DegkBmHC7QSWW43-DwSPHq7FfHvPVJEzYiFD5KLGuDTeHTToDh4jrYow/exec';
 var BASE = 'https://ericksouzap4-maker.github.io/conferencia/';
 
 // Mesmos filtros usados por comodo.html
@@ -222,19 +222,18 @@ function limpar() {
   document.getElementById('barra').style.display = 'none';
 }
 
-fetch(WEB_APP + '?acao=todos_itens')
-  .then(function(r) { return r.json(); })
-  .then(function(d) {
-    TODOS = d;
-    var com = {}; d.filter(itemDeComodo).forEach(function(i) { com[String(i.local).trim()] = 1; });
-    document.getElementById('s-total').textContent = d.length;
-    document.getElementById('s-comodos').textContent = Object.keys(com).length;
-    document.getElementById('s-vtr').textContent = d.filter(ehVtr).length;
-    document.getElementById('s-rad').textContent = d.filter(ehRad).length;
-    document.querySelectorAll('button,input').forEach(function(b) { b.disabled = false; });
-    document.getElementById('info').textContent = 'Pronto. Escolha o que gerar e depois clique em Imprimir.';
-  })
-  .catch(function() { document.getElementById('info').textContent = 'Erro ao carregar a planilha. Verifique a internet e recarregue.'; });
+API.todosItensRapido(function(d) {
+  TODOS = d;
+  var com = {}; d.filter(itemDeComodo).forEach(function(i) { com[String(i.local).trim()] = 1; });
+  document.getElementById('s-total').textContent = d.length;
+  document.getElementById('s-comodos').textContent = Object.keys(com).length;
+  document.getElementById('s-vtr').textContent = d.filter(ehVtr).length;
+  document.getElementById('s-rad').textContent = d.filter(ehRad).length;
+  document.querySelectorAll('button,input').forEach(function(b) { b.disabled = false; });
+  document.getElementById('info').textContent = 'Pronto. Escolha o que gerar e depois clique em Imprimir.';
+}).catch(function() {
+  if (!TODOS.length) API.erroCarregar(document.getElementById('info'));
+});
 </script>
 </body>
 </html>

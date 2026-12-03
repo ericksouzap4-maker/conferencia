@@ -89,8 +89,8 @@ body{font-family:Segoe UI,sans-serif;background:#0f0f1a;color:#e2e8f0;padding-bo
     </div>
   </div>
 </div>
+<script src="api.js?v=1"></script>
 <script>
-var WEB_APP = 'https://script.google.com/macros/s/AKfycbz7LQwsrslCW-DegkBmHC7QSWW43-DwSPHq7FfHvPVJEzYiFD5KLGuDTeHTToDh4jrYow/exec';
 
 function semAcento(s) {
   return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
@@ -120,32 +120,27 @@ if (!CAT) {
   document.getElementById('loading').style.display = 'none';
   document.getElementById('erro').style.display = 'block';
 } else {
-  fetch(WEB_APP + '?acao=todos_itens')
-    .then(function(r) { return r.json(); })
-    .then(function(dados) {
-      // Viaturas/radios moveis primeiro (por prefixo), depois portateis e outros (por patrimonio)
-      ITENS = dados.filter(CAT.filtro).sort(function(a, b) {
-        var va = ehPrefixo(a.local), vb = ehPrefixo(b.local);
-        if (va !== vb) return va ? -1 : 1;
-        return va ? semAcento(a.local).localeCompare(semAcento(b.local)) : a.patrimonio.localeCompare(b.patrimonio);
-      });
-      // status vem junto em todos_itens
-      dados.forEach(function(i) {
-        ST[i.patrimonio] = { status: i.status, confPor: i.confPor, confData: i.confData, situacao: i.situacao, obs: i.obs };
-      });
-      document.getElementById('loading').style.display = 'none';
-      document.getElementById('app').style.display = 'block';
-      document.getElementById('titulo').textContent = CAT.titulo + ' (' + ITENS.length + ')';
-      var n = localStorage.getItem('operador_nome') || '';
-      if (n) document.getElementById('op').value = n;
-      render();
-    })
-    .catch(function() {
-      document.getElementById('loading').style.display = 'none';
-      var e = document.getElementById('erro');
-      e.textContent = 'Erro ao carregar itens. Verifique a conexao.';
-      e.style.display = 'block';
+  API.todosItensRapido(function(dados) {
+    // Viaturas/radios moveis primeiro (por prefixo), depois portateis e outros (por patrimonio)
+    ITENS = dados.filter(CAT.filtro).sort(function(a, b) {
+      var va = ehPrefixo(a.local), vb = ehPrefixo(b.local);
+      if (va !== vb) return va ? -1 : 1;
+      return va ? semAcento(a.local).localeCompare(semAcento(b.local)) : a.patrimonio.localeCompare(b.patrimonio);
     });
+    ST = {};
+    dados.forEach(function(i) {
+      ST[i.patrimonio] = { status: i.status, confPor: i.confPor, confData: i.confData, situacao: i.situacao, obs: i.obs };
+    });
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    document.getElementById('titulo').textContent = CAT.titulo + ' (' + ITENS.length + ')';
+    API.preservar(render);
+  }).catch(function() {
+    if (document.getElementById('app').style.display === 'none') {
+      document.getElementById('loading').style.display = 'none';
+      API.erroCarregar(document.getElementById('erro'));
+    }
+  });
 }
 
 function pintarCard(div, sit) {
@@ -286,26 +281,39 @@ function enviar() {
   var btn = document.getElementById('btn');
   btn.disabled = true;
   btn.textContent = 'Enviando...';
-  fetch(WEB_APP, {
-    method: 'POST',
-    body: JSON.stringify({ tipo: 'comodo', itens: itens, operador: op })
-  })
-  .then(function(r) { return r.json(); })
+  API.enviar({ tipo: 'comodo', itens: itens, operador: op })
   .then(function(d) {
     document.getElementById('mic').textContent = d.sucesso ? '✅' : '❌';
-    document.getElementById('mmsg').textContent = d.sucesso ? d.confirmados + ' itens conferidos!' : 'Erro ao enviar';
-    document.getElementById('mdet').textContent = d.sucesso ? 'Registrado em ' + d.dataHora : (d.mensagem || '');
+    document.getElementById('mmsg').textContent = d.sucesso ? d.confirmados + ' itens conferidos!' : (d.mensagem || 'Erro ao enviar');
+    document.getElementById('mdet').textContent = d.sucesso ? 'Registrado em ' + d.dataHora : 'Toque em ENVIAR de novo.';
     document.getElementById('modal').classList.add('show');
-    if (d.sucesso) setTimeout(function() { location.reload(); }, 3000);
-    else prog();
+    if (d.sucesso) {
+      // atualiza na tela sem recarregar a pagina (mais rapido)
+      itens.forEach(function(i) {
+        ST[i.patrimonio] = { status: 'CONFERIDO', confPor: op, confData: d.dataHora, situacao: i.situacao, obs: i.obs };
+      });
+      document.getElementById('lista').removeAttribute('data-mexeu');
+    }
+    setTimeout(function() { fecharModal(d.sucesso); }, 2500);
   })
   .catch(function() {
     document.getElementById('mic').textContent = '❌';
-    document.getElementById('mmsg').textContent = 'Erro de conexao.';
+    document.getElementById('mmsg').textContent = 'Nao foi enviado (sem conexao).';
+    document.getElementById('mdet').textContent = 'Verifique a internet e toque em ENVIAR de novo.';
     document.getElementById('modal').classList.add('show');
-    setTimeout(function() { document.getElementById('modal').classList.remove('show'); prog(); }, 2500);
+    setTimeout(function() { fecharModal(false); }, 4000);
   });
 }
+
+// sucesso: redesenha com o que foi gravado; falha: mantem as marcacoes para reenviar
+function fecharModal(redesenhar) {
+  var m = document.getElementById('modal');
+  if (!m.classList.contains('show')) return;
+  m.classList.remove('show');
+  document.getElementById('btn').textContent = 'ENVIAR CONFERENCIA';
+  if (redesenhar === true) render(); else prog();
+}
+document.getElementById('modal').onclick = function() { fecharModal(document.getElementById('mic').textContent === '✅'); };
 </script>
 <script src="operador.js?v=1"></script>
 </body>

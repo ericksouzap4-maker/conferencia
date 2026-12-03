@@ -68,8 +68,8 @@
   </div>
 </div>
 
+<script src="api.js?v=1"></script>
 <script>
-var WEB_APP = 'https://script.google.com/macros/s/AKfycbz7LQwsrslCW-DegkBmHC7QSWW43-DwSPHq7FfHvPVJEzYiFD5KLGuDTeHTToDh4jrYow/exec';
 var params = new URLSearchParams(window.location.search);
 var PAT = params.get('p') || '';
 
@@ -84,33 +84,64 @@ if (!PAT) {
     av.textContent = 'Conferindo como: ' + n;
     av.style.display = 'block';
   }
-  fetch(WEB_APP + '?p=' + encodeURIComponent(PAT) + '&acao=info')
-    .then(function(r) { return r.json(); })
+  // 1) mostra na hora pela copia local da planilha (se houver)
+  var cache = null;
+  try { cache = JSON.parse(localStorage.getItem('cache_todos_itens_v1') || 'null'); } catch (e) {}
+  var doCache = cache && cache.dados && cache.dados.filter(function(i) { return i.patrimonio === PAT; })[0];
+  if (doCache) {
+    preencher({ nome: doCache.nome, local: doCache.local, jaConferido: doCache.status === 'CONFERIDO',
+      confPor: doCache.confPor, confData: doCache.confData, situacao: doCache.situacao, obs: doCache.obs });
+  }
+  // 2) confirma com a planilha (com tempo limite e novas tentativas)
+  API.get('p=' + encodeURIComponent(PAT) + '&acao=info')
     .then(function(d) {
-      document.getElementById('loading').style.display = 'none';
-      document.getElementById('info').style.display = 'block';
-      document.getElementById('nome').textContent = d.nome || '';
-      document.getElementById('local').textContent = d.local ? 'Local: ' + d.local : '';
-      if (d.obs) document.getElementById('obs').value = d.obs;
-      if (d.situacao && d.situacao !== 'undefined') {
-        document.getElementById('sit').value = d.situacao;
+      if (d && d.sucesso === false && !d.nome) {
+        document.getElementById('loading').style.display = 'block';
+        document.getElementById('loading').textContent = d.mensagem || 'Patrimonio nao encontrado na planilha.';
+        document.getElementById('info').style.display = 'none';
+        return;
       }
-      atualizarCorSit();
-      if (d.jaConferido) {
-        var ac = document.getElementById('aviso-conf');
-        var sit = (d.situacao && d.situacao !== 'undefined') ? d.situacao : 'EM USO';
-        ac.innerHTML = '<strong>Ja conferido</strong><br>Por: ' + d.confPor + '<br>Em: ' + formatarData(d.confData) + '<br>Situacao: ' + sit;
-        ac.style.display = 'block';
-        var b = document.getElementById('btn');
-        b.textContent = 'RECONFIRMAR';
-        b.classList.add('reconf');
-      }
+      preencher(d);
     })
     .catch(function() {
-      document.getElementById('loading').style.display = 'none';
-      document.getElementById('info').style.display = 'block';
+      if (doCache) {
+        API.aviso('Sem conexao com a planilha. Dados podem estar desatualizados.', 'erro', true);
+      } else {
+        document.getElementById('loading').style.display = 'none';
+        var e = document.getElementById('res');
+        API.erroCarregar(e);
+      }
     });
 }
+
+var MEXEU = false;
+function preencher(d) {
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('info').style.display = 'block';
+  document.getElementById('nome').textContent = d.nome || '';
+  document.getElementById('local').textContent = d.local ? 'Local: ' + d.local : '';
+  // nao sobrescreve o que o usuario ja mudou
+  if (!MEXEU) {
+    document.getElementById('obs').value = d.obs || '';
+    document.getElementById('sit').value = (d.situacao && d.situacao !== 'undefined') ? d.situacao : 'EM USO';
+  }
+  atualizarCorSit();
+  var ac = document.getElementById('aviso-conf');
+  var b = document.getElementById('btn');
+  if (d.jaConferido) {
+    var sit = (d.situacao && d.situacao !== 'undefined') ? d.situacao : 'EM USO';
+    ac.innerHTML = '<strong>Ja conferido</strong><br>Por: ' + d.confPor + '<br>Em: ' + formatarData(d.confData) + '<br>Situacao: ' + sit;
+    ac.style.display = 'block';
+    b.textContent = 'RECONFIRMAR';
+    b.classList.add('reconf');
+  } else {
+    ac.style.display = 'none';
+    b.textContent = 'CONFIRMAR CONFERENCIA';
+    b.classList.remove('reconf');
+  }
+}
+document.getElementById('sit').addEventListener('change', function() { MEXEU = true; });
+document.getElementById('obs').addEventListener('input', function() { MEXEU = true; });
 
 function formatarData(str) {
   if (!str) return '';
@@ -157,25 +188,34 @@ function confirmar() {
   document.getElementById('info').style.display = 'none';
   document.getElementById('res').style.display = 'block';
   document.getElementById('ic').textContent = '...';
-  fetch(WEB_APP, {
-    method: 'POST',
-    body: JSON.stringify({ patrimonio: PAT, operador: op, obs: obs, situacao: sit })
-  })
-  .then(function(r) { return r.json(); })
+  API.enviar({ patrimonio: PAT, operador: op, obs: obs, situacao: sit })
   .then(function(d) {
     if (d.sucesso) {
-      document.getElementById('ic').textContent = '\u2705';
+      document.getElementById('ic').textContent = '✅';
       document.getElementById('msg').textContent = 'Conferencia registrada!';
-      document.getElementById('det').textContent = d.nome + ' - ' + d.local;
+      document.getElementById('det').textContent = (d.nome || document.getElementById('nome').textContent) + ' - ' +
+        (d.local || document.getElementById('local').textContent.replace('Local: ', ''));
     } else {
-      document.getElementById('ic').textContent = '\u274c';
-      document.getElementById('msg').textContent = d.mensagem;
+      falhou(d.mensagem || 'Erro ao enviar.');
     }
   })
-  .catch(function() {
-    document.getElementById('ic').textContent = '\u274c';
-    document.getElementById('msg').textContent = 'Erro de conexao.';
-  });
+  .catch(function() { falhou('Nao foi enviado (sem conexao).'); });
+}
+
+// mostra o erro e um botao para voltar ao formulario sem perder o que foi preenchido
+function falhou(msg) {
+  document.getElementById('ic').textContent = '❌';
+  document.getElementById('msg').textContent = msg;
+  var det = document.getElementById('det');
+  det.innerHTML = '';
+  var b = document.createElement('button');
+  b.className = 'btn';
+  b.textContent = 'TENTAR DE NOVO';
+  b.onclick = function() {
+    document.getElementById('res').style.display = 'none';
+    document.getElementById('info').style.display = 'block';
+  };
+  det.appendChild(b);
 }
 </script>
 <script src="operador.js?v=1"></script>

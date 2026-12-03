@@ -110,6 +110,7 @@
   </div>
   <div class="doc" id="doc"></div>
 </div>
+<script src="api.js?v=1"></script>
 <script>
 document.getElementById('data-conf').value = new Date().toISOString().split('T')[0];
 
@@ -166,8 +167,8 @@ async function gerarRelatorio(resumido) {
   btn.textContent = 'Buscando dados...';
   try {
     // Busca itens diretamente da planilha
-    var respItens = await fetch(url + '?acao=todos_itens');
-    var todosItens = await respItens.json();
+    // URL padrao: usa o modulo com tempo limite e novas tentativas
+    var todosItens = (url === API.WEB_APP) ? await API.todosItens() : await (await fetch(url + '?acao=todos_itens')).json();
     renderDoc(todosItens, nomeResp, matricula, dataConf, resumido);
     document.getElementById('tela-config').style.display = 'none';
     document.getElementById('tela-relatorio').style.display = 'block';

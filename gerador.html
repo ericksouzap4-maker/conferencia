@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gerador de QR Codes - Mapa de Carga P4 (atualizado)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',sans-serif;background:#0f0f1a;color:#e2e8f0}
+.topo{padding:28px 20px 8px;text-align:center}
+.topo .t1{font-size:12px;letter-spacing:4px;color:#4b5563;text-transform:uppercase;margin-bottom:8px}
+.topo h1{font-size:28px;font-weight:900;color:#fff}
+.topo .t2{font-size:13px;color:#6b7280;margin-top:6px}
+.painel{max-width:900px;margin:20px auto;background:#1a1a2e;border:1px solid #2a2a4a;border-radius:16px;padding:20px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+.stat{background:#0f0f1a;border:1px solid #2a2a4a;border-radius:10px;padding:12px;text-align:center}
+.stat .n{font-size:24px;font-weight:800;color:#1d6ef5}
+.stat .l{font-size:10px;color:#6b7280;letter-spacing:1px;text-transform:uppercase;margin-top:2px}
+.botoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.bt{padding:14px;border:none;border-radius:10px;color:#fff;font-size:14px;font-weight:800;cursor:pointer;background:#1d6ef5}
+.bt.v{background:#d97706}.bt.r{background:#dc2626}.bt.g{background:#16a34a}.bt.c{background:#7c3aed}
+.bt:disabled{background:#2a2a4a;color:#4a4a6a;cursor:not-allowed}
+.busca{margin-top:18px}
+.busca label{display:block;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#6b7280;margin-bottom:6px}
+.busca input{width:100%;padding:12px 14px;background:#0f0f1a;border:1px solid #2a2a4a;border-radius:10px;color:#fff;font-size:16px;font-family:monospace;outline:none}
+.info{font-size:12px;color:#6b7280;margin-top:10px;text-align:center}
+.barra{position:sticky;top:0;z-index:10;background:#1a1a2e;border-bottom:1px solid #2a2a4a;padding:12px 20px;display:none;gap:12px;align-items:center}
+.barra h2{flex:1;font-size:15px}
+.barra span{font-size:12px;color:#6b7280}
+.bimp{padding:10px 20px;background:#059669;border:none;border-radius:8px;color:#fff;font-weight:700;cursor:pointer}
+.blimpa{padding:10px 16px;background:transparent;border:1px solid #2a2a4a;border-radius:8px;color:#9ca3af;cursor:pointer}
+#saida{padding:10px 20px 60px}
+.grupo{margin-bottom:30px}
+.gtit{font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#1d6ef5;border-left:3px solid #1d6ef5;padding-left:10px;margin:22px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,180px);gap:14px}
+.et{background:#fff;color:#000;border-radius:10px;padding:12px;width:180px;text-align:center;border:1px solid #e5e7eb}
+.et.grande{width:220px}
+.et .qr{display:flex;justify-content:center;margin-bottom:8px}
+.et .a{font-size:15px;font-weight:900;color:#111;text-transform:uppercase}
+.et .nome{font-size:10px;font-weight:700;color:#111;line-height:1.3;max-height:28px;overflow:hidden;margin-bottom:3px}
+.et .pat{font-size:11px;font-weight:800;color:#1d4ed8;font-family:monospace}
+.et .loc,.et .cnt{font-size:9px;color:#6b7280;margin-top:2px}
+.et .inst{font-size:9px;color:#9ca3af;margin-top:3px}
+@media print{
+  body{background:#fff}
+  .topo,.painel,.barra{display:none!important}
+  #saida{padding:0}
+  .gtit{color:#000;border-color:#000;padding-top:6px}
+  .et{border:1px solid #ccc;break-inside:avoid}
+  .grupo{break-inside:auto}
+}
+</style>
+</head>
+<body>
+<div class="topo">
+  <div class="t1">Policia Militar - Mapa de Carga - 39a Cia PM</div>
+  <h1>Gerador de QR Codes</h1>
+  <div class="t2">P4 Erick - itens carregados direto da planilha (sempre atualizado)</div>
+</div>
+
+<div class="painel">
+  <div class="stats">
+    <div class="stat"><div class="n" id="s-total">-</div><div class="l">Itens</div></div>
+    <div class="stat"><div class="n" id="s-comodos">-</div><div class="l">Comodos</div></div>
+    <div class="stat"><div class="n" id="s-vtr">-</div><div class="l">Viaturas</div></div>
+    <div class="stat"><div class="n" id="s-rad">-</div><div class="l">Radios</div></div>
+  </div>
+  <div class="botoes">
+    <button class="bt v" onclick="gerarCategorias()" disabled>QR VIATURAS + RADIOS</button>
+    <button class="bt r" onclick="gerarArmamentos()" disabled>QR ARMAMENTOS</button>
+    <button class="bt g" onclick="gerarComodos()" disabled>QR POR COMODO</button>
+    <button class="bt" onclick="gerarItens(false)" disabled>QR POR ITEM (patrimonio geral)</button>
+    <button class="bt c" onclick="gerarItens(true)" disabled>QR POR ITEM (TODOS, inclusive vtr/radio/arma)</button>
+  </div>
+  <div class="busca">
+    <label for="q">Gerar QR de um patrimonio especifico (separe varios por espaco ou virgula)</label>
+    <input type="search" id="q" placeholder="Ex: 9010577-6, 2545904-0" onkeydown="if(event.key==='Enter')gerarBusca()" disabled>
+    <button class="bt" style="margin-top:10px;width:100%" onclick="gerarBusca()" disabled>GERAR QR DOS PATRIMONIOS DIGITADOS</button>
+  </div>
+  <div class="info" id="info">Carregando itens da planilha...</div>
+</div>
+
+<div class="barra" id="barra">
+  <button class="blimpa" onclick="limpar()">Limpar</button>
+  <h2 id="btit"></h2>
+  <span id="bcnt"></span>
+  <button class="bimp" onclick="window.print()">Imprimir</button>
+</div>
+<div id="saida"></div>
+
+<script>
+// Implantacao CORRETA do Apps Script (a mesma usada pelas paginas do site)
+var WEB_APP = 'https://script.google.com/macros/s/AKfycbz7LQwsrslCW-DegkBmHC7QSWW43-DwSPHq7FfHvPVJEzYiFD5KLGuDTeHTToDh4jrYow/exec';
+var BASE = 'https://ericksouzap4-maker.github.io/conferencia/';
+
+// Mesmos filtros usados por comodo.html
+var EXCLUIR_NOMES = ['pistola','carabina','espingarda','radio transceptor','viatura'];
+var IGNORAR_LOCAIS = ['vp ','mp ','bsc ','bcs ','baixada','18ºbpm'];
+var ARMAMENTOS = [
+  { tipo: 'PISTOLAS', qtd: 49 }, { tipo: 'ESPINGARDAS', qtd: 4 },
+  { tipo: 'CARABINAS', qtd: 3 }, { tipo: 'TASERS', qtd: 12 }
+];
+var TODOS = [];
+
+function semAcento(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim(); }
+function normPat(s) { return semAcento(s).replace(/[^A-Z0-9]/g, '').replace(/^0+/, ''); }
+function ehVtr(i) { return semAcento(i.nome).indexOf('VIATURA') === 0; }
+function ehRad(i) { return semAcento(i.nome).indexOf('RADIO') === 0; }
+function itemDeComodo(i) {
+  var nome = i.nome.toLowerCase(), local = String(i.local || '').toLowerCase().trim();
+  return !EXCLUIR_NOMES.some(function(e) { return nome.indexOf(e) >= 0; }) &&
+         !IGNORAR_LOCAIS.some(function(l) { return local.indexOf(l) === 0; });
+}
+
+function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+function pausa() { return new Promise(function(r) { setTimeout(r, 0); }); }
+
+function abrir(titulo) {
+  document.getElementById('saida').innerHTML = '';
+  document.getElementById('barra').style.display = 'flex';
+  document.getElementById('btit').textContent = titulo;
+  document.getElementById('bcnt').textContent = '';
+}
+function grupo(titulo) {
+  var g = el('div', 'grupo'); g.appendChild(el('div', 'gtit', titulo));
+  var grid = el('div', 'grid'); g.appendChild(grid);
+  document.getElementById('saida').appendChild(g);
+  return grid;
+}
+function etiqueta(grid, url, tam, linhas, grande) {
+  var e = el('div', 'et' + (grande ? ' grande' : ''));
+  var q = el('div', 'qr'); e.appendChild(q);
+  linhas.forEach(function(l) { e.appendChild(el('div', l[0], l[1])); });
+  grid.appendChild(e);
+  new QRCode(q, { text: url, width: tam, height: tam, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+}
+function fim(n, rotulo) {
+  document.getElementById('bcnt').textContent = n + ' ' + rotulo;
+  window.scrollTo(0, document.getElementById('barra').offsetTop);
+}
+
+function gerarCategorias() {
+  abrir('QR Codes - Viaturas e Radios');
+  var g = grupo('Categorias');
+  [['VIATURAS', TODOS.filter(ehVtr).length], ['RADIOS', TODOS.filter(ehRad).length]].forEach(function(c) {
+    etiqueta(g, BASE + 'categoria.html?tipo=' + c[0], 180,
+      [['a', c[0]], ['cnt', c[1] + ' itens'], ['inst', 'Escaneie para conferir']], true);
+  });
+  fim(2, 'etiquetas');
+}
+
+function gerarArmamentos() {
+  abrir('QR Codes - Armamentos');
+  var g = grupo('Armamentos');
+  ARMAMENTOS.forEach(function(a) {
+    etiqueta(g, BASE + 'armamentos.html?tipo=' + a.tipo, 180,
+      [['a', a.tipo], ['cnt', a.qtd + ' armamentos'], ['inst', 'Escaneie para conferir']], true);
+  });
+  fim(ARMAMENTOS.length, 'etiquetas');
+}
+
+function gerarComodos() {
+  abrir('QR Codes - Por Comodo');
+  var grupos = {};
+  TODOS.filter(itemDeComodo).forEach(function(i) { var l = String(i.local).trim(); grupos[l] = (grupos[l] || 0) + 1; });
+  var locais = Object.keys(grupos).sort();
+  var g = grupo('Comodos');
+  locais.forEach(function(l) {
+    etiqueta(g, BASE + 'comodo.html?local=' + encodeURIComponent(l), 150,
+      [['a', l], ['cnt', grupos[l] + ' itens'], ['inst', 'Escaneie para conferir']], true);
+  });
+  fim(locais.length, 'comodos');
+}
+
+async function gerarLista(itens, titulo) {
+  abrir(titulo);
+  var grupos = {};
+  itens.forEach(function(i) { var l = String(i.local || '(sem local)').trim() || '(sem local)'; (grupos[l] = grupos[l] || []).push(i); });
+  var locais = Object.keys(grupos).sort(), n = 0;
+  for (var k = 0; k < locais.length; k++) {
+    var g = grupo(locais[k]);
+    for (var j = 0; j < grupos[locais[k]].length; j++) {
+      var i = grupos[locais[k]][j];
+      etiqueta(g, BASE + 'index.html?p=' + encodeURIComponent(i.patrimonio), 120,
+        [['loc', 'No ' + (i.seq || '')], ['nome', i.nome], ['pat', i.patrimonio], ['loc', i.local || '']]);
+      n++;
+      if (n % 25 === 0) { document.getElementById('bcnt').textContent = 'Gerando... ' + n + ' de ' + itens.length; await pausa(); }
+    }
+  }
+  fim(n, 'etiquetas');
+}
+
+function gerarItens(todos) {
+  var itens = todos ? TODOS.slice() : TODOS.filter(itemDeComodo);
+  gerarLista(itens, todos ? 'QR por item - TODOS os itens' : 'QR por item - patrimonio geral');
+}
+
+function gerarBusca() {
+  var termos = document.getElementById('q').value.split(/[\s,;]+/).map(normPat).filter(Boolean);
+  if (!termos.length) { alert('Digite ao menos um patrimonio.'); return; }
+  var achados = [], faltando = [];
+  termos.forEach(function(t) {
+    var r = TODOS.filter(function(i) { return normPat(i.patrimonio) === t; });
+    if (!r.length) r = TODOS.filter(function(i) { return normPat(i.patrimonio).indexOf(t) >= 0; });
+    if (r.length) r.forEach(function(i) { if (achados.indexOf(i) < 0) achados.push(i); }); else faltando.push(t);
+  });
+  document.getElementById('info').textContent = faltando.length ? 'Nao encontrado(s): ' + faltando.join(', ') : achados.length + ' item(ns) encontrado(s).';
+  if (achados.length) gerarLista(achados, 'QR por patrimonio digitado');
+}
+
+function limpar() {
+  document.getElementById('saida').innerHTML = '';
+  document.getElementById('barra').style.display = 'none';
+}
+
+fetch(WEB_APP + '?acao=todos_itens')
+  .then(function(r) { return r.json(); })
+  .then(function(d) {
+    TODOS = d;
+    var com = {}; d.filter(itemDeComodo).forEach(function(i) { com[String(i.local).trim()] = 1; });
+    document.getElementById('s-total').textContent = d.length;
+    document.getElementById('s-comodos').textContent = Object.keys(com).length;
+    document.getElementById('s-vtr').textContent = d.filter(ehVtr).length;
+    document.getElementById('s-rad').textContent = d.filter(ehRad).length;
+    document.querySelectorAll('button,input').forEach(function(b) { b.disabled = false; });
+    document.getElementById('info').textContent = 'Pronto. Escolha o que gerar e depois clique em Imprimir.';
+  })
+  .catch(function() { document.getElementById('info').textContent = 'Erro ao carregar a planilha. Verifique a internet e recarregue.'; });
+</script>
+</body>
+</html>

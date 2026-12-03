@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Manutenção - 39ª Cia PM</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Segoe UI,sans-serif;background:#0f0f1a;color:#e2e8f0;padding-bottom:40px}
+.cab{background:#1a1a2e;border-bottom:1px solid #2a2a4a;padding:18px 20px;position:sticky;top:0;z-index:10}
+.cab .sub{font-size:11px;letter-spacing:3px;color:#4b5563;text-transform:uppercase;margin-bottom:4px}
+.cab h1{font-size:20px;font-weight:800;color:#fff}
+.cab .ptxt{font-size:12px;color:#6b7280;margin-top:4px}
+.cop{padding:14px 20px;background:#111827;border-bottom:1px solid #2a2a4a;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cop input{flex:1;min-width:160px;padding:10px 14px;background:#0f0f1a;border:1px solid #2a2a4a;border-radius:8px;color:#fff;font-size:14px;outline:none}
+.btr{padding:10px 14px;background:transparent;border:1px solid #2a2a4a;border-radius:8px;color:#6b7280;font-size:12px;cursor:pointer;white-space:nowrap}
+.sec{margin:16px;background:#1a1a2e;border:1px solid #2a2a4a;border-radius:14px;padding:16px}
+.sec h2{font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#38bdf8;margin-bottom:12px}
+.sec label{display:block;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#6b7280;margin:10px 0 6px}
+.sec input,.sec select,.sec textarea{width:100%;padding:11px 13px;background:#0f0f1a;border:1px solid #2a2a4a;border-radius:8px;color:#fff;font-size:14px;outline:none;font-family:inherit}
+.sec select option{background:#1a1a2e}
+.sec textarea{resize:vertical;min-height:56px}
+.linha2{display:flex;gap:8px}.linha2>div{flex:1}
+.sug{margin-top:6px}
+.sug div{padding:9px 12px;border:1px solid #2a2a4a;border-radius:8px;margin-bottom:6px;cursor:pointer;font-size:13px}
+.sug div:hover{border-color:#38bdf8}
+.sug .p{font-family:monospace;color:#38bdf8}
+.sug .l{font-size:11px;color:#6b7280}
+.escolhido{display:none;margin-top:8px;padding:10px 12px;border:1px solid #38bdf8;border-radius:8px;background:#0a2230;font-size:13px}
+.escolhido .p{font-family:monospace;font-size:16px;font-weight:800;color:#38bdf8}
+.escolhido .aviso{color:#fbbf24;font-size:12px;margin-top:4px}
+.bt{width:100%;padding:14px;border:none;border-radius:10px;color:#fff;font-size:15px;font-weight:800;cursor:pointer;margin-top:14px;background:#0284c7}
+.bt:disabled{background:#2a2a4a;color:#4a4a6a;cursor:not-allowed}
+.bt.p4{background:#1d6ef5}.bt.cmt{background:#d97706}
+.vazio{color:#6b7280;font-size:13px;font-style:italic;padding:6px 0}
+.mi{border:1px solid #2a2a4a;border-left:4px solid #38bdf8;border-radius:10px;padding:12px;margin-bottom:10px;background:#0f1724}
+.mi.velho{border-left-color:#ef4444}
+.mi .t{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.mi .n{font-size:14px;font-weight:700;color:#fff}
+.mi .p{font-family:monospace;font-size:12px;color:#38bdf8}
+.mi .d{font-size:12px;color:#9ca3af;margin-top:4px;line-height:1.5}
+.mi .onde{display:inline-block;background:#0c5460;color:#d1ecf1;font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px}
+.dias{text-align:center;min-width:56px}
+.dias b{display:block;font-size:22px;color:#38bdf8;line-height:1}
+.mi.velho .dias b{color:#f87171}
+.dias span{font-size:10px;color:#6b7280}
+.acoes{display:flex;gap:8px;margin-top:10px}
+.acoes button{flex:1;padding:9px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer}
+.bvoltou{background:#166534;border:none;color:#fff}
+.bmudar{background:transparent;border:1px solid #2a2a4a;color:#9ca3af}
+.loading{text-align:center;padding:30px;color:#6b7280;font-size:14px}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);align-items:center;justify-content:center;z-index:100}
+.modal.show{display:flex}
+.mbox{background:#1a1a2e;border-radius:16px;padding:28px 22px;max-width:340px;width:90%;text-align:center;border:1px solid #2a2a4a}
+.mic{font-size:50px;margin-bottom:10px}.mmsg{font-size:16px;font-weight:600;margin-bottom:6px}.mdet{font-size:13px;color:#6b7280}
+
+/* ---------- documento (PDF) ---------- */
+.tela-doc{display:none}
+.barra-doc{background:#1a1a2e;border-bottom:1px solid #2a2a4a;padding:12px 16px;display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:10}
+.barra-doc h1{flex:1;font-size:14px}
+.barra-doc button{padding:10px 16px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer}
+.bimp{background:#1d6ef5;border:none;color:#fff}.bvolt{background:transparent;border:1px solid #2a2a4a;color:#9ca3af}
+.doc{background:#fff;color:#000;max-width:800px;margin:16px auto;padding:40px 48px;font-family:'Times New Roman',serif;font-size:11pt;line-height:1.45}
+.cabpm{display:flex;align-items:center;gap:18px;border-bottom:2px solid #000;padding-bottom:12px;margin-bottom:18px}
+.cabpm img{width:72px;height:72px;object-fit:contain}
+.cabpm .tx{flex:1;text-align:center;font-weight:bold}
+.cabpm .l1{font-size:13pt;letter-spacing:1px}.cabpm .l2,.cabpm .l3{font-size:11pt}
+.dtit{font-size:13pt;font-weight:bold;margin-bottom:4px}
+.ddata{margin-bottom:12px}
+.dcorpo{text-align:justify;margin-bottom:14px}
+.pnum{display:flex;gap:8px;margin:8px 0 14px;flex-wrap:wrap}
+.pnum div{flex:1;min-width:90px;border:1px solid #000;text-align:center;padding:5px 4px;font-size:9pt}
+.pnum b{display:block;font-size:17pt;line-height:1.1;color:#0c5460}
+.pnum .alerta b{color:#b91c1c}
+.gtit{font-size:11pt;font-weight:bold;color:#fff;background:#0c5460;padding:4px 8px;margin:16px 0 6px}
+.tab{width:100%;border-collapse:collapse;font-size:9.5pt;margin-bottom:8px}
+.tab th{background:#1a1a2e;color:#fff;padding:5px 7px;text-align:left;font-size:9pt}
+.tab td{padding:5px 7px;border-bottom:1px solid #dee2e6;vertical-align:top}
+.tab tr:nth-child(even) td{background:#f4f8fa}
+.tab .mono{font-family:monospace;font-size:8.5pt}
+.tab .c{text-align:center}
+.tab tr.velho td.dd{color:#b91c1c;font-weight:bold}
+.assin{margin-top:40px;text-align:center}
+.assin .la{border-top:1px solid #000;width:300px;margin:0 auto 6px}
+.rod{border-top:1px solid #000;padding-top:8px;margin-top:26px;font-size:8.5pt;color:#555;text-align:center}
+.doc.resumido{font-size:10.5pt}
+.doc.resumido .tab{font-size:9.5pt}
+@media print{
+  @page{margin:12mm}
+  body{background:#fff!important;padding:0}
+  .tela-app,.barra-doc{display:none!important}
+  .tela-doc{display:block!important}
+  .doc{margin:0;padding:0;max-width:none}
+  .gtit,.tab th,.tab tr:nth-child(even) td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  tr{page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="tela-app" id="tela-app">
+  <div class="cab">
+    <div class="sub">39ª Cia PM / 18º BPM · Mapa de Carga</div>
+    <h1>🔧 Manutenção</h1>
+    <div class="ptxt" id="resumo-topo">Carregando...</div>
+  </div>
+  <div class="cop">
+    <input type="text" id="op" placeholder="Seu nome / matrícula">
+    <button class="btr" onclick="trocar()">Trocar</button>
+  </div>
+
+  <div class="sec" id="sec-lancar">
+    <h2>Lançar saída para manutenção</h2>
+    <label>Patrimônio ou nome do item</label>
+    <input type="text" id="busca" placeholder="Ex: 4270470 ou RADIO" autocomplete="off">
+    <div class="sug" id="sug"></div>
+    <div class="escolhido" id="escolhido"></div>
+    <div class="linha2">
+      <div>
+        <label>Onde está?</label>
+        <select id="onde">
+          <option value="Batalhao">Batalhão</option>
+          <option value="SAT">SAT</option>
+          <option value="CMI">CMI</option>
+          <option value="Oficina externa">Oficina externa</option>
+          <option value="Outro">Outro</option>
+        </select>
+      </div>
+      <div>
+        <label>Protocolo / OS</label>
+        <input type="text" id="os" placeholder="Opcional">
+      </div>
+    </div>
+    <input type="text" id="onde-outro" placeholder="Qual lugar?" style="display:none;margin-top:8px">
+    <label>Observação</label>
+    <textarea id="obs" placeholder="Ex: não liga, levado pelo SD Fulano..."></textarea>
+    <button class="bt" id="btn-lancar" onclick="lancar()" disabled>LANÇAR SAÍDA</button>
+  </div>
+
+  <div class="sec">
+    <h2 id="tit-lista">Fora em manutenção</h2>
+    <div id="lista"><div class="loading">Carregando...</div></div>
+  </div>
+
+  <div class="sec">
+    <h2>Baixar PDF</h2>
+    <div class="vazio" style="font-style:normal">Assinatura sai com o nome e matrícula preenchidos no topo.</div>
+    <button class="bt p4" onclick="gerarPDF(false)">PDF COMPLETO (P4)</button>
+    <button class="bt cmt" onclick="gerarPDF(true)">PDF RESUMIDO (COMANDANTE)</button>
+  </div>
+</div>
+
+<div class="tela-doc" id="tela-doc">
+  <div class="barra-doc">
+    <button class="bvolt" onclick="fecharDoc()">Voltar</button>
+    <h1>Relatório de Manutenção</h1>
+    <button class="bimp" onclick="window.print()">Imprimir / Salvar PDF</button>
+  </div>
+  <div class="doc" id="doc"></div>
+</div>
+
+<div class="modal" id="modal"><div class="mbox"><div class="mic" id="mic"></div><div class="mmsg" id="mmsg"></div><div class="mdet" id="mdet"></div></div></div>
+
+<script src="api.js?v=2"></script>
+<script>
+var ITENS = [];        // todos os itens da planilha
+var PEND = [];         // em manutencao pendente (com .manut)
+var ESCOLHIDO = null;
+var BRASAO = 'data:image/jpeg;base64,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';
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function semAcento(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase(); }
+function nomeOnde(o) { return o === 'Batalhao' ? 'Batalhão' : (o || 'Não informado'); }
+
+// "03/12/2026 12:09:07" -> Date
+function lerData(s) {
+  var m = String(s || '').match(/(\d{2})\/(\d{2})\/(\d{4})/);
+  return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null;
+}
+function diasDesde(s) {
+  var d = lerData(s);
+  if (!d) return null;
+  var hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  return Math.max(0, Math.round((hoje - d) / 86400000));
+}
+function soData(s) { var m = String(s || '').match(/\d{2}\/\d{2}\/\d{4}/); return m ? m[0] : '-'; }
+
+function carregar() {
+  API.todosItensRapido(aplicar).catch(function() {
+    if (!ITENS.length) API.erroCarregar(document.getElementById('lista'));
+  });
+}
+function aplicar(dados) {
+  ITENS = dados;
+  PEND = dados.filter(function(i) { return i.manut; }).sort(function(a, b) {
+    return (diasDesde(b.manut.desde) || 0) - (diasDesde(a.manut.desde) || 0);
+  });
+  render();
+  if (ESCOLHIDO) escolher(ESCOLHIDO.patrimonio);
+}
+
+function render() {
+  var velhos = PEND.filter(function(i) { return diasDesde(i.manut.desde) > 30; }).length;
+  document.getElementById('resumo-topo').textContent = PEND.length + ' ite' + (PEND.length === 1 ? 'm' : 'ns') + ' fora em manutenção' + (velhos ? ' · ' + velhos + ' há mais de 30 dias' : '');
+  document.getElementById('tit-lista').textContent = 'Fora em manutenção (' + PEND.length + ')';
+  var l = document.getElementById('lista');
+  if (!PEND.length) { l.innerHTML = '<div class="vazio">Nenhum item em manutenção.</div>'; return; }
+  l.innerHTML = '';
+  PEND.forEach(function(i) {
+    var m = i.manut, dias = diasDesde(m.desde);
+    var d = document.createElement('div');
+    d.className = 'mi' + (dias > 30 ? ' velho' : '');
+    d.innerHTML =
+      '<div class="t"><div><div class="n">' + esc(i.nome) + '</div><div class="p">' + esc(i.patrimonio) + '</div></div>' +
+      '<div class="dias"><b>' + (dias == null ? '?' : dias) + '</b><span>dia' + (dias === 1 ? '' : 's') + '</span></div></div>' +
+      '<div class="d"><span class="onde">' + esc(nomeOnde(m.onde)) + '</span>' + (m.os ? ' &nbsp;OS ' + esc(m.os) : '') +
+      '<br>Origem: ' + esc(i.local || '-') + '<br>Desde ' + esc(soData(m.desde)) + ' · lançado por ' + esc(m.por || '-') +
+      (m.obs ? '<br><em>' + esc(m.obs) + '</em>' : '') + '</div>';
+    var a = document.createElement('div'); a.className = 'acoes';
+    var bv = document.createElement('button'); bv.className = 'bvoltou'; bv.textContent = '✔ VOLTOU';
+    bv.onclick = function() { voltou(i); };
+    var bm = document.createElement('button'); bm.className = 'bmudar'; bm.textContent = 'Mudar local / OS';
+    bm.onclick = function() { escolher(i.patrimonio); document.getElementById('sec-lancar').scrollIntoView({ behavior: 'smooth' }); };
+    a.appendChild(bv); a.appendChild(bm); d.appendChild(a);
+    l.appendChild(d);
+  });
+}
+
+// ---------- busca ----------
+document.getElementById('busca').addEventListener('input', function() {
+  var q = semAcento(this.value.trim());
+  var sug = document.getElementById('sug');
+  sug.innerHTML = '';
+  if (q.length < 3) return;
+  var qd = q.replace(/\D/g, '');
+  var achados = ITENS.filter(function(i) {
+    var p = String(i.patrimonio).replace(/\D/g, '');
+    return (qd.length >= 3 && p.indexOf(qd) >= 0) || semAcento(i.nome + ' ' + i.local).indexOf(q) >= 0;
+  }).slice(0, 8);
+  if (!achados.length) { sug.innerHTML = '<div class="vazio">Nada encontrado.</div>'; return; }
+  achados.forEach(function(i) {
+    var d = document.createElement('div');
+    d.innerHTML = '<span class="p">' + esc(i.patrimonio) + '</span> ' + esc(i.nome) + '<div class="l">' + esc(i.local) + '</div>';
+    d.onclick = function() { escolher(i.patrimonio); };
+    sug.appendChild(d);
+  });
+});
+
+function escolher(pat) {
+  var i = ITENS.filter(function(x) { return x.patrimonio === pat; })[0];
+  if (!i) return;
+  ESCOLHIDO = i;
+  document.getElementById('sug').innerHTML = '';
+  document.getElementById('busca').value = i.patrimonio;
+  var e = document.getElementById('escolhido');
+  e.innerHTML = '<div class="p">' + esc(i.patrimonio) + '</div>' + esc(i.nome) + '<div style="color:#6b7280;font-size:12px">' + esc(i.local) + '</div>' +
+    (i.manut ? '<div class="aviso">Já está em manutenção (' + esc(nomeOnde(i.manut.onde)) + ' desde ' + esc(soData(i.manut.desde)) + '). Enviar de novo só atualiza o local/OS.</div>' : '');
+  e.style.display = 'block';
+  if (i.manut) {
+    var padrao = ['Batalhao', 'SAT', 'CMI', 'Oficina externa'];
+    var o = i.manut.onde;
+    document.getElementById('onde').value = padrao.indexOf(o) >= 0 ? o : 'Outro';
+    document.getElementById('onde-outro').value = padrao.indexOf(o) >= 0 || o === 'Outro' || o === 'Nao informado' ? '' : o;
+    document.getElementById('os').value = i.manut.os || '';
+    document.getElementById('obs').value = i.manut.obs || '';
+  }
+  ondeMudou();
+  document.getElementById('btn-lancar').disabled = false;
+}
+
+function ondeMudou() {
+  document.getElementById('onde-outro').style.display = document.getElementById('onde').value === 'Outro' ? 'block' : 'none';
+}
+document.getElementById('onde').onchange = ondeMudou;
+document.getElementById('os').addEventListener('input', function() { this.value = this.value.toUpperCase(); });
+
+function operador() {
+  var op = document.getElementById('op').value.trim();
+  if (!op) { alert('Digite seu nome ou matricula.'); return ''; }
+  localStorage.setItem('operador_nome', op);
+  return op;
+}
+
+function modal(ic, msg, det, ms) {
+  document.getElementById('mic').textContent = ic;
+  document.getElementById('mmsg').textContent = msg;
+  document.getElementById('mdet').textContent = det || '';
+  document.getElementById('modal').classList.add('show');
+  setTimeout(function() { document.getElementById('modal').classList.remove('show'); }, ms || 2500);
+}
+document.getElementById('modal').onclick = function() { this.classList.remove('show'); };
+
+// atualiza a lista na tela na hora e depois confirma com a planilha
+function depoisDeEnviar(pat, manut, situacao, op, dataHora) {
+  ITENS.forEach(function(x) {
+    if (x.patrimonio !== pat) return;
+    x.manut = manut; x.situacao = situacao; x.status = 'CONFERIDO'; x.confPor = op;
+  });
+  aplicar(ITENS);
+  setTimeout(function() { API.todosItens().then(aplicar, function() {}); }, 800);
+}
+
+function lancar() {
+  if (!ESCOLHIDO) return;
+  var op = operador(); if (!op) return;
+  var onde = document.getElementById('onde').value;
+  if (onde === 'Outro') onde = document.getElementById('onde-outro').value.trim().toUpperCase() || 'Outro';
+  var os = document.getElementById('os').value.trim();
+  var obs = document.getElementById('obs').value.trim();
+  var pat = ESCOLHIDO.patrimonio;
+  var b = document.getElementById('btn-lancar');
+  b.disabled = true; b.textContent = 'Enviando...';
+  API.enviar({ tipo: 'comodo', operador: op, itens: [{ patrimonio: pat, obs: obs, situacao: 'EM MANUTENCAO', onde: onde, os: os }] })
+    .then(function(d) {
+      b.textContent = 'LANÇAR SAÍDA';
+      if (!d.sucesso || !d.confirmados) { b.disabled = false; modal('❌', d.mensagem || 'Item não encontrado na planilha.', 'Tente de novo.'); return; }
+      var antes = ESCOLHIDO.manut;
+      depoisDeEnviar(pat, { onde: onde, os: os, obs: obs, desde: antes ? antes.desde : (d.dataHora || ''), por: antes ? antes.por : op }, 'EM MANUTENCAO', op);
+      ESCOLHIDO = null;
+      ['busca', 'os', 'obs', 'onde-outro'].forEach(function(id) { document.getElementById(id).value = ''; });
+      document.getElementById('escolhido').style.display = 'none';
+      modal('✅', 'Saída lançada!', pat + ' · ' + nomeOnde(onde));
+    })
+    .catch(function() { b.textContent = 'LANÇAR SAÍDA'; b.disabled = false; modal('❌', 'Não foi enviado (sem conexão).', 'Toque em LANÇAR de novo.', 4000); });
+}
+
+function voltou(i) {
+  var op = operador(); if (!op) return;
+  if (!confirm('Confirmar que ' + i.patrimonio + ' (' + i.nome + ') VOLTOU?\n\nEle sai da lista e fica conferido como EM USO.')) return;
+  API.enviar({ tipo: 'comodo', operador: op, itens: [{ patrimonio: i.patrimonio, obs: '', situacao: 'EM USO' }] })
+    .then(function(d) {
+      if (!d.sucesso || !d.confirmados) { modal('❌', d.mensagem || 'Não gravou.', 'Tente de novo.'); return; }
+      depoisDeEnviar(i.patrimonio, null, 'EM USO', op);
+      modal('✅', 'Retorno registrado!', i.patrimonio + ' saiu da lista.');
+    })
+    .catch(function() { modal('❌', 'Não foi enviado (sem conexão).', 'Tente de novo.', 4000); });
+}
+
+function trocar() {
+  localStorage.removeItem('operador_nome');
+  document.getElementById('op').value = '';
+}
+
+// ---------- PDF ----------
+function cabecalho() {
+  return '<div class="cabpm"><img src="' + BRASAO + '" alt="Brasão PMMG"><div class="tx">' +
+    '<div class="l1">POLÍCIA MILITAR DE MINAS GERAIS</div><div class="l2">SEGUNDA REGIÃO DE POLÍCIA MILITAR</div>' +
+    '<div class="l3">TRIGÉSIMA NONA COMPANHIA DE POLÍCIA MILITAR</div></div></div>';
+}
+function dataExtenso() {
+  var d = new Date();
+  var meses = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  return d.getDate() + ' de ' + meses[d.getMonth()] + ' de ' + d.getFullYear();
+}
+function assinatura() {
+  var op = document.getElementById('op').value.trim();
+  var m = op.match(/^(.*?)\s*(\d{3}\.\d{3}-\d)$/);
+  var nome = m ? m[1] : op, mat = m ? m[2] : '';
+  return '<div class="assin"><div class="la"></div><p><strong>' + esc(nome || '________________________') + '</strong></p>' +
+    (mat ? '<p>Matrícula: ' + esc(mat) + '</p>' : '') + '<p>39ª Cia PM / 18º BPM</p></div>' +
+    '<div class="rod">Avenida Carandaí, nº 1, bairro Ceasa - Contagem / MG &nbsp;|&nbsp; Telefone: 3399-3440 &nbsp;|&nbsp; 18bpm-39ciapm@pmmg.mg.gov.br</div>';
+}
+function porOnde() {
+  var g = {}, ordem = [];
+  PEND.forEach(function(i) { var o = nomeOnde(i.manut.onde); if (!g[o]) { g[o] = []; ordem.push(o); } g[o].push(i); });
+  ordem.sort(function(a, b) { return g[b].length - g[a].length; });
+  return { g: g, ordem: ordem };
+}
+function painel(go) {
+  var velhos = PEND.filter(function(i) { return diasDesde(i.manut.desde) > 30; }).length;
+  var h = '<div class="pnum"><div><b>' + PEND.length + '</b>itens fora</div>';
+  if (velhos) h += '<div class="alerta"><b>' + velhos + '</b>há mais de 30 dias</div>';
+  go.ordem.forEach(function(o) { h += '<div><b>' + go.g[o].length + '</b>' + esc(o) + '</div>'; });
+  return h + '</div>';
+}
+
+function gerarPDF(resumido) {
+  if (!document.getElementById('op').value.trim() && !confirm('Nome e matrícula não preenchidos: a assinatura sai em branco. Continuar?')) return;
+  var go = porOnde();
+  var h = cabecalho();
+  h += '<div class="dtit">RELATÓRIO ' + (resumido ? 'RESUMIDO ' : '') + 'DE ITENS EM MANUTENÇÃO</div>';
+  h += '<div class="ddata">Contagem, ' + dataExtenso() + '.</div>';
+  if (!resumido) {
+    h += '<div class="dcorpo"><strong>Assunto:</strong> Controle dos itens do Mapa de Carga da 39ª Cia PM / 18º BPM que se encontram fora da unidade ou em manutenção, com o local onde cada item está, para fins de rastreamento e cobrança do retorno.</div>';
+  }
+  h += painel(go);
+  if (!PEND.length) {
+    h += '<p><em>Nenhum item em manutenção nesta data.</em></p>';
+  } else if (resumido) {
+    h += '<table class="tab"><thead><tr><th>Item</th><th>Patrimônio</th><th>Onde está</th><th class="c">Dias</th></tr></thead><tbody>';
+    PEND.forEach(function(i) {
+      var dias = diasDesde(i.manut.desde);
+      h += '<tr class="' + (dias > 30 ? 'velho' : '') + '"><td>' + esc(i.nome) + '</td><td class="mono">' + esc(i.patrimonio) + '</td><td>' +
+        esc(nomeOnde(i.manut.onde)) + (i.manut.os ? ' (OS ' + esc(i.manut.os) + ')' : '') + '</td><td class="c dd">' + (dias == null ? '-' : dias) + '</td></tr>';
+    });
+    h += '</tbody></table>';
+  } else {
+    go.ordem.forEach(function(o) {
+      h += '<div class="gtit">' + esc(o.toUpperCase()) + ' (' + go.g[o].length + ')</div>';
+      h += '<table class="tab"><thead><tr><th>Nº</th><th>Patrimônio</th><th>Item</th><th>Local de origem</th><th>OS</th><th>Desde</th><th class="c">Dias</th><th>Lançado por</th><th>Observação</th></tr></thead><tbody>';
+      go.g[o].forEach(function(i, k) {
+        var m = i.manut, dias = diasDesde(m.desde);
+        h += '<tr class="' + (dias > 30 ? 'velho' : '') + '"><td>' + (k + 1) + '</td><td class="mono">' + esc(i.patrimonio) + '</td><td>' + esc(i.nome) + '</td><td>' + esc(i.local || '-') +
+          '</td><td>' + esc(m.os || '-') + '</td><td>' + esc(soData(m.desde)) + '</td><td class="c dd">' + (dias == null ? '-' : dias) + '</td><td>' + esc(m.por || '-') + '</td><td>' + esc(m.obs || '-') + '</td></tr>';
+      });
+      h += '</tbody></table>';
+    });
+  }
+  h += assinatura();
+  var doc = document.getElementById('doc');
+  doc.className = 'doc' + (resumido ? ' resumido' : '');
+  doc.innerHTML = h;
+  document.getElementById('tela-app').style.display = 'none';
+  document.getElementById('tela-doc').style.display = 'block';
+  window.scrollTo(0, 0);
+}
+function fecharDoc() {
+  document.getElementById('tela-doc').style.display = 'none';
+  document.getElementById('tela-app').style.display = 'block';
+}
+
+var salvo = localStorage.getItem('operador_nome');
+if (salvo) document.getElementById('op').value = salvo;
+carregar();
+</script>
+<script src="operador.js?v=1"></script>
+</body>
+</html>

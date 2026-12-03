@@ -247,7 +247,9 @@ function paraEnviar() {
     var obs = document.getElementById('tx-' + p).value.trim();
     if (conferido(p)) {
       var st = ST[p] || {};
-      if (sit === sitAtual(p) && obs === String(st.obs || '').trim()) return;
+      var obsAntes = String(st.obs || '').replace(/^\s*\[MANUT:[^\]]*\]\s*/, '').trim();
+      var mudouManut = sit === 'EM MANUTENCAO' && window.manutMudou && window.manutMudou(p);
+      if (sit === sitAtual(p) && obs === obsAntes && !mudouManut) return;
     }
     out.push({ patrimonio: p, obs: obs, situacao: sit });
   });
@@ -315,6 +317,7 @@ function fecharModal(redesenhar) {
 }
 document.getElementById('modal').onclick = function() { fecharModal(document.getElementById('mic').textContent === '✅'); };
 </script>
+<script src="manut.js?v=1"></script>
 <script src="operador.js?v=1"></script>
 </body>
 </html>

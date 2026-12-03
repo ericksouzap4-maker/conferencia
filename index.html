@@ -136,6 +136,9 @@ function atualizarCorSit() {
   else if (v === 'SUCATA') s.className = 'sit-sucata';
   else if (v === 'A DESCARREGAR') s.className = 'sit-descarregar';
   else if (v === 'EM MANUTENCAO') s.className = 'sit-manutencao';
+  // borda do cartao na cor da situacao (mesmo padrao das listas e da planilha)
+  var cores = { 'EM USO': '#22c55e', 'SUCATA': '#ef4444', 'A DESCARREGAR': '#f59e0b', 'EM MANUTENCAO': '#38bdf8' };
+  document.querySelector('.card').style.borderColor = cores[v] || '#2a2a4a';
 }
 
 function trocar() {

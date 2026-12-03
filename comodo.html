@@ -43,6 +43,18 @@ body{font-family:Segoe UI,sans-serif;background:#0f0f1a;color:#e2e8f0;padding-bo
 .mic{font-size:56px;margin-bottom:12px}.mmsg{font-size:16px;font-weight:600;margin-bottom:6px}.mdet{font-size:13px;color:#6b7280}
 .erro{text-align:center;padding:40px 20px;color:#6b7280;font-size:14px}
 .loading{text-align:center;padding:60px 20px;color:#6b7280;font-size:14px}
+
+/* Cor do item marcado = situacao (mesmo padrao da planilha/relatorio) */
+.item.ok.s-uso,.item.jaconf.s-uso{background:#0f2a1a!important;border-color:#22c55e!important}
+.item.ok.s-sucata,.item.jaconf.s-sucata{background:#2a0f0f!important;border-color:#ef4444!important}
+.item.ok.s-desc,.item.jaconf.s-desc{background:#2a220a!important;border-color:#f59e0b!important}
+.item.ok.s-man,.item.jaconf.s-man{background:#0a2230!important;border-color:#38bdf8!important}
+.item.s-uso .chk{accent-color:#22c55e}.item.s-sucata .chk{accent-color:#ef4444}
+.item.s-desc .chk{accent-color:#f59e0b}.item.s-man .chk{accent-color:#38bdf8}
+.item.ok.s-uso .iconf,.item.jaconf.s-uso .iconf{color:#4ade80}
+.item.ok.s-sucata .iconf,.item.jaconf.s-sucata .iconf{color:#f87171}
+.item.ok.s-desc .iconf,.item.jaconf.s-desc .iconf{color:#fbbf24}
+.item.ok.s-man .iconf,.item.jaconf.s-man .iconf{color:#7dd3fc}
 </style>
 </head>
 <body>
@@ -137,6 +149,11 @@ if (!LOCAL) {
     });
 }
 
+function pintarCard(div, sit) {
+  div.classList.remove('s-uso', 's-sucata', 's-desc', 's-man');
+  div.classList.add(sit === 'SUCATA' ? 's-sucata' : sit === 'A DESCARREGAR' ? 's-desc' : sit === 'EM MANUTENCAO' ? 's-man' : 's-uso');
+}
+
 function corSit(v) {
   if (v === 'EM USO') return 'sit-em-uso';
   if (v === 'SUCATA') return 'sit-sucata';
@@ -177,13 +194,14 @@ function criarItem(item) {
     if (sit === op) o.selected = true;
     sel.appendChild(o);
   });
-  sel.onchange = function() { sel.className = corSit(sel.value); };
+  sel.onchange = function() { sel.className = corSit(sel.value); pintarCard(div, sel.value); };
 
   var ta = document.createElement('textarea'); ta.id = 'tx-' + item.patrimonio;
   ta.placeholder = 'Observacao (opcional)...'; ta.value = st.obs || '';
 
   idet.appendChild(sel); idet.appendChild(ta);
   div.appendChild(itopo); div.appendChild(idet);
+  pintarCard(div, sit);
   return div;
 }
 

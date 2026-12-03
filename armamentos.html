@@ -81,6 +81,34 @@ var GRUPOS = {"PISTOLAS": [{"patrimonio": "2542778-4", "serie": "SUK08210", "nom
 var params = new URLSearchParams(window.location.search);
 var TIPO = params.get('tipo') || '';
 var ST = {};
+var LISTA = [];
+
+// Classifica um item da planilha no tipo de armamento (ou '' se nao for arma)
+function tipoArma(nome) {
+  var n = String(nome || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+  if (n.indexOf('IMOBILIZACAO') >= 0) return 'TASERS';
+  if (n.indexOf('PISTOLA') === 0) return 'PISTOLAS';
+  if (n.indexOf('ESPINGARDA') === 0) return 'ESPINGARDAS';
+  if (n.indexOf('CARABINA') === 0) return 'CARABINAS';
+  return '';
+}
+
+// A lista segue a planilha: item apagado da planilha some do QR;
+// item novo na planilha entra automaticamente (serie/cabide vem da lista fixa quando existir).
+function montarLista(dados) {
+  var naPlanilha = {};
+  dados.forEach(function(i) { naPlanilha[i.patrimonio] = i; });
+  var fixos = GRUPOS[TIPO] || [];
+  var lista = fixos.filter(function(i) { return naPlanilha[i.patrimonio]; });
+  var conhecidos = {};
+  Object.keys(GRUPOS).forEach(function(t) { GRUPOS[t].forEach(function(i) { conhecidos[i.patrimonio] = 1; }); });
+  dados.forEach(function(i) {
+    if (!conhecidos[i.patrimonio] && tipoArma(i.nome) === TIPO) {
+      lista.push({ patrimonio: i.patrimonio, serie: '', nome: i.nome, cabide: '' });
+    }
+  });
+  return lista;
+}
 
 if (!TIPO || !GRUPOS[TIPO]) {
   document.getElementById('erro-local').style.display = 'block';
@@ -89,10 +117,21 @@ if (!TIPO || !GRUPOS[TIPO]) {
   document.getElementById('titulo-local').textContent = TIPO;
   var n = localStorage.getItem('operador_nome') || '';
   if (n) document.getElementById('op').value = n;
-  fetch(WEB_APP + '?acao=status_comodo')
+  fetch(WEB_APP + '?acao=todos_itens')
     .then(function(r) { return r.json(); })
-    .then(function(d) { ST = d; render(); })
-    .catch(function() { render(); });
+    .then(function(d) {
+      d.forEach(function(i) {
+        ST[i.patrimonio] = { status: i.status, confPor: i.confPor, confData: i.confData, situacao: i.situacao, obs: i.obs };
+      });
+      LISTA = montarLista(d);
+      document.getElementById('titulo-local').textContent = TIPO + ' (' + LISTA.length + ')';
+      render();
+    })
+    .catch(function() {
+      // sem conexao com a planilha: usa a lista fixa
+      LISTA = GRUPOS[TIPO] || [];
+      render();
+    });
 }
 
 function corSit(v) {
@@ -115,7 +154,7 @@ function criarItem(item) {
   chk.id = 'c-' + item.patrimonio; chk.checked = conf;
   chk.onchange = function() { tog(chk, item.patrimonio); };
   var iinfo = document.createElement('div'); iinfo.className = 'iinfo';
-  var serie = document.createElement('div'); serie.className = 'serie'; serie.textContent = item.serie;
+  var serie = document.createElement('div'); serie.className = 'serie'; serie.textContent = item.serie || item.patrimonio;
   var inome = document.createElement('div'); inome.className = 'inome'; inome.textContent = item.nome;
   var ipat = document.createElement('div'); ipat.className = 'ipat'; ipat.textContent = 'Pat: ' + item.patrimonio;
   iinfo.appendChild(serie);
@@ -146,7 +185,7 @@ function criarItem(item) {
 }
 
 function render() {
-  var itens = GRUPOS[TIPO] || [];
+  var itens = LISTA;
   var lista = document.getElementById('lista');
   lista.innerHTML = '';
   itens.forEach(function(item) { lista.appendChild(criarItem(item)); });
@@ -162,7 +201,7 @@ function tog(chk, pat) {
 }
 
 function prog() {
-  var itens = GRUPOS[TIPO] || [];
+  var itens = LISTA;
   var t = itens.length;
   var m = document.querySelectorAll('.chk:checked').length;
   var p = t > 0 ? Math.round(m / t * 100) : 0;

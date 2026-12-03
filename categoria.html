@@ -96,6 +96,8 @@ var CAT = CATEGORIAS[TIPO];
 var ITENS = [];
 var ST = {};
 
+function ehPrefixo(local) { return /^(VP|MP|BSC|BCS|RP)\s*\d/.test(semAcento(local)); }
+
 function conferido(pat) { return (ST[pat] || {}).status === 'CONFERIDO'; }
 function sitAtual(pat) {
   var s = (ST[pat] || {}).situacao;
@@ -109,8 +111,11 @@ if (!CAT) {
   fetch(WEB_APP + '?acao=todos_itens')
     .then(function(r) { return r.json(); })
     .then(function(dados) {
+      // Viaturas/radios moveis primeiro (por prefixo), depois portateis e outros (por patrimonio)
       ITENS = dados.filter(CAT.filtro).sort(function(a, b) {
-        return semAcento(a.local).localeCompare(semAcento(b.local));
+        var va = ehPrefixo(a.local), vb = ehPrefixo(b.local);
+        if (va !== vb) return va ? -1 : 1;
+        return va ? semAcento(a.local).localeCompare(semAcento(b.local)) : a.patrimonio.localeCompare(b.patrimonio);
       });
       // status vem junto em todos_itens
       dados.forEach(function(i) {
@@ -155,9 +160,13 @@ function criarItem(item) {
   chk.onchange = function() { tog(chk, pat); };
 
   var iinfo = document.createElement('div'); iinfo.className = 'iinfo';
-  var ilocal = document.createElement('div'); ilocal.className = 'ilocal'; ilocal.textContent = item.local || '(sem local)';
+  // Item de viatura (VP/MP/BSC/RP...) destaca o prefixo; o resto (ex.: radio portatil) destaca o patrimonio
+  var vtr = ehPrefixo(item.local);
+  var ilocal = document.createElement('div'); ilocal.className = 'ilocal';
+  ilocal.textContent = vtr ? item.local : pat;
   var inome = document.createElement('div'); inome.className = 'inome'; inome.textContent = item.nome;
-  var ipat = document.createElement('div'); ipat.className = 'ipat'; ipat.textContent = 'Pat: ' + pat;
+  var ipat = document.createElement('div'); ipat.className = 'ipat';
+  ipat.textContent = vtr ? 'Pat: ' + pat : 'Local: ' + (item.local || '-');
   iinfo.appendChild(ilocal); iinfo.appendChild(inome); iinfo.appendChild(ipat);
   if (conf) {
     var iconf = document.createElement('div'); iconf.className = 'iconf';

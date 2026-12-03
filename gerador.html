@@ -97,10 +97,16 @@ var BASE = 'https://ericksouzap4-maker.github.io/conferencia/';
 // Mesmos filtros usados por comodo.html
 var EXCLUIR_NOMES = ['pistola','carabina','espingarda','radio transceptor','viatura'];
 var IGNORAR_LOCAIS = ['vp ','mp ','bsc ','bcs ','baixada','18ºbpm'];
-var ARMAMENTOS = [
-  { tipo: 'PISTOLAS', qtd: 49 }, { tipo: 'ESPINGARDAS', qtd: 4 },
-  { tipo: 'CARABINAS', qtd: 3 }, { tipo: 'TASERS', qtd: 12 }
-];
+var ARMAMENTOS = ["PISTOLAS","ESPINGARDAS","CARABINAS","TASERS"];
+// Mesma regra do armamentos.html: conta o que esta na planilha hoje
+function tipoArma(nome) {
+  var n = semAcento(nome);
+  if (n.indexOf("IMOBILIZACAO") >= 0) return "TASERS";
+  if (n.indexOf("PISTOLA") === 0) return "PISTOLAS";
+  if (n.indexOf("ESPINGARDA") === 0) return "ESPINGARDAS";
+  if (n.indexOf("CARABINA") === 0) return "CARABINAS";
+  return "";
+}
 var TODOS = [];
 
 function semAcento(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim(); }
@@ -153,7 +159,8 @@ function gerarCategorias() {
 function gerarArmamentos() {
   abrir('QR Codes - Armamentos');
   var g = grupo('Armamentos');
-  ARMAMENTOS.forEach(function(a) {
+  ARMAMENTOS.forEach(function(t) {
+    var a = { tipo: t, qtd: TODOS.filter(function(i) { return tipoArma(i.nome) === t; }).length };
     etiqueta(g, BASE + 'armamentos.html?tipo=' + a.tipo, 180,
       [['a', a.tipo], ['cnt', a.qtd + ' armamentos'], ['inst', 'Escaneie para conferir']], true);
   });

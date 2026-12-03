@@ -16,6 +16,14 @@
   .painel input { width: 100%; padding: 13px 16px; background: #0f0f1a; border: 1px solid #2a2a4a; border-radius: 10px; color: #fff; font-size: 14px; outline: none; margin-bottom: 16px; }
   .painel input:focus { border-color: #1d6ef5; }
   .btn-gerar { width: 100%; padding: 16px; background: #1d6ef5; border: none; border-radius: 12px; color: #fff; font-size: 16px; font-weight: 800; cursor: pointer; margin-top: 8px; }
+  .btn-resumo { background: #d97706; }
+  .resumo-tit { font-size: 11pt; font-weight: bold; margin: 22px 0 8px; padding: 4px 8px; color: #fff; }
+  .resumo-tit.pend { background: #4b5563; }
+  .resumo-tit.man { background: #0c5460; }
+  .resumo-tit.suc { background: #721c24; }
+  .resumo-tit.desc { background: #856404; }
+  .resumo-tit.loc { background: #1a1a2e; }
+  .nada { font-size: 10pt; font-style: italic; color: #555; margin-bottom: 8px; }
   .btn-gerar:disabled { background: #2a2a4a; color: #4a4a6a; cursor: not-allowed; }
   .erro { background: #3a1a1a; border: 1px solid #ef4444; border-radius: 8px; padding: 12px 16px; font-size: 13px; color: #fca5a5; margin-top: 16px; display: none; }
   .tela-relatorio { display: none; padding: 20px; }
@@ -81,7 +89,8 @@
     <input type="text" id="matricula" placeholder="Ex: 1813161">
     <label>Data da conferencia</label>
     <input type="date" id="data-conf">
-    <button class="btn-gerar" id="btn-gerar" onclick="gerarRelatorio()">GERAR RELATORIO PDF</button>
+    <button class="btn-gerar" id="btn-gerar" onclick="gerarRelatorio(false)">GERAR RELATORIO COMPLETO</button>
+    <button class="btn-gerar btn-resumo" id="btn-resumo" onclick="gerarRelatorio(true)">GERAR RELATORIO RESUMIDO (COMANDANTE)</button>
     <div class="erro" id="erro"></div>
   </div>
 </div>
@@ -131,7 +140,7 @@ function badgeSit(sit) {
   return '<span class="sit-badge ' + cls + '">' + sit + '</span>';
 }
 
-async function gerarRelatorio() {
+async function gerarRelatorio(resumido) {
   var url = document.getElementById('url-webapp').value.trim();
   var nomeResp = document.getElementById('nome-resp').value.trim();
   var matricula = document.getElementById('matricula').value.trim();
@@ -143,14 +152,15 @@ async function gerarRelatorio() {
     return;
   }
   document.getElementById('erro').style.display = 'none';
-  var btn = document.getElementById('btn-gerar');
+  var btn = document.getElementById(resumido ? 'btn-resumo' : 'btn-gerar');
+  var txtBtn = btn.textContent;
   btn.disabled = true;
   btn.textContent = 'Buscando dados...';
   try {
     // Busca itens diretamente da planilha
     var respItens = await fetch(url + '?acao=todos_itens');
     var todosItens = await respItens.json();
-    renderDoc(todosItens, nomeResp, matricula, dataConf);
+    renderDoc(todosItens, nomeResp, matricula, dataConf, resumido);
     document.getElementById('tela-config').style.display = 'none';
     document.getElementById('tela-relatorio').style.display = 'block';
   } catch(e) {
@@ -159,10 +169,10 @@ async function gerarRelatorio() {
     erro.style.display = 'block';
   }
   btn.disabled = false;
-  btn.textContent = 'GERAR RELATORIO PDF';
+  btn.textContent = txtBtn;
 }
 
-function renderDoc(itens, nomeResp, matricula, dataConf) {
+function renderDoc(itens, nomeResp, matricula, dataConf, resumido) {
   // Agrupa por local
   var grupos = {};
   itens.forEach(function(item) {
@@ -199,7 +209,7 @@ function renderDoc(itens, nomeResp, matricula, dataConf) {
   html += '<div class="linha3">TRIGESIMA NONA COMPANHIA DE POLICIA MILITAR</div>';
   html += '</div>';
   html += '</div></div>';
-  html += '<div class="titulo-doc">RELATORIO DE CONFERENCIA DE MAPA DE CARGA</div>';
+  html += '<div class="titulo-doc">RELATORIO ' + (resumido ? 'RESUMIDO ' : '') + 'DE CONFERENCIA DE MAPA DE CARGA</div>';
   html += '<div class="data-doc">Contagem, ' + dataFormatada + '.</div>';
   html += '<div class="assunto-doc"><strong>Assunto:</strong> Conferencia geral do Mapa de Carga da 39a Cia PM / 18o BPM.</div>';
   html += '<div class="corpo-doc">Em cumprimento as normas de controle patrimonial, foi realizada a conferencia do Mapa de Carga da 39a Companhia de Policia Militar / 18o Batalhao de Policia Militar, abrangendo todos os itens de material permanente sob responsabilidade desta unidade, conforme detalhamento a seguir.</div>';
@@ -213,7 +223,9 @@ function renderDoc(itens, nomeResp, matricula, dataConf) {
   html += '<tr><td>Em manutencao:</td><td><span class="sit-badge sit-manutencao">EM MANUTENCAO</span> ' + manutencao + '</td></tr>';
   html += '</table></div>';
 
-  locaisOrdenados.forEach(function(local) {
+  if (resumido) {
+    html += htmlResumo(itens, grupos, locaisOrdenados);
+  } else locaisOrdenados.forEach(function(local) {
     var itensLocal = grupos[local];
     html += '<div class="secao-local">📍 ' + local + '</div>';
     html += '<table class="tabela-itens">';
@@ -243,6 +255,51 @@ function renderDoc(itens, nomeResp, matricula, dataConf) {
   html += '<div class="rodape-doc">Avenida Carandai, no 1, bairro Ceasa - Contagem / MG &nbsp;|&nbsp; Telefone: 3399-3440 &nbsp;|&nbsp; 18bpm-39ciapm@pmmg.mg.gov.br</div>';
 
   document.getElementById('doc').innerHTML = html;
+}
+
+function sitDe(item) {
+  if (item.status !== 'CONFERIDO') return 'PENDENTE';
+  return (!item.situacao || item.situacao === 'undefined') ? 'EM USO' : item.situacao;
+}
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+// Tabela curta: so o que o comandante precisa ler
+function tabelaCurta(lista, comObs) {
+  var h = '<table class="tabela-itens"><thead><tr><th>Patrimonio</th><th>Item</th><th>Local</th>' + (comObs ? '<th>Observacao</th><th>Conferido por</th>' : '') + '</tr></thead><tbody>';
+  lista.forEach(function(i) {
+    h += '<tr><td style="font-family:monospace;font-size:9pt">' + esc(i.patrimonio) + '</td><td>' + esc(i.nome) + '</td><td>' + esc(i.local || '-') + '</td>';
+    if (comObs) h += '<td style="font-size:9pt">' + esc(i.obs || '-') + '</td><td style="font-size:9pt">' + esc(i.confPor || '-') + '</td>';
+    h += '</tr>';
+  });
+  return h + '</tbody></table>';
+}
+
+function secao(cls, titulo, lista, comObs, vazio) {
+  var h = '<div class="resumo-tit ' + cls + '">' + titulo + ' (' + lista.length + ')</div>';
+  return h + (lista.length ? tabelaCurta(lista, comObs) : '<div class="nada">' + vazio + '</div>');
+}
+
+function htmlResumo(itens, grupos, locais) {
+  var ord = function(a, b) { return String(a.local).localeCompare(String(b.local)) || String(a.patrimonio).localeCompare(String(b.patrimonio)); };
+  var pend = itens.filter(function(i) { return sitDe(i) === 'PENDENTE'; }).sort(ord);
+  var man = itens.filter(function(i) { return sitDe(i) === 'EM MANUTENCAO'; }).sort(ord);
+  var suc = itens.filter(function(i) { return sitDe(i) === 'SUCATA'; }).sort(ord);
+  var desc = itens.filter(function(i) { return sitDe(i) === 'A DESCARREGAR'; }).sort(ord);
+  var h = '';
+  h += secao('pend', 'ITENS PENDENTES DE CONFERENCIA', pend, false, 'Nenhum item pendente.');
+  h += secao('man', 'ITENS EM MANUTENCAO', man, true, 'Nenhum item em manutencao.');
+  if (suc.length) h += secao('suc', 'ITENS EM SUCATA', suc, true, '');
+  if (desc.length) h += secao('desc', 'ITENS A DESCARREGAR', desc, true, '');
+  // andamento por local
+  h += '<div class="resumo-tit loc">ANDAMENTO POR LOCAL</div>';
+  h += '<table class="tabela-itens"><thead><tr><th>Local</th><th>Total</th><th>Conferidos</th><th>Pendentes</th><th>%</th></tr></thead><tbody>';
+  locais.forEach(function(l) {
+    var t = grupos[l].length, c = grupos[l].filter(function(i) { return i.status === 'CONFERIDO'; }).length;
+    var p = t ? Math.round(c / t * 100) : 0;
+    h += '<tr class="' + (c === t ? 'linha-verde' : '') + '"><td>' + esc(l || '(sem local)') + '</td><td>' + t + '</td><td>' + c + '</td><td>' + (t - c) + '</td><td>' + p + '%</td></tr>';
+  });
+  return h + '</tbody></table>';
 }
 
 function voltar() {

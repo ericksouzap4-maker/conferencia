@@ -182,6 +182,8 @@ function diasDesde(s) {
   var hoje = new Date(); hoje.setHours(0, 0, 0, 0);
   return Math.max(0, Math.round((hoje - d) / 86400000));
 }
+// local de onde o item saiu (volta para ele quando o item retornar)
+function origemDe(i) { return (i.manut && i.manut.origem) || 'não informado'; }
 function soData(s) { var m = String(s || '').match(/\d{2}\/\d{2}\/\d{4}/); return m ? m[0] : '-'; }
 
 function carregar() {
@@ -213,7 +215,7 @@ function render() {
       '<div class="t"><div><div class="n">' + esc(i.nome) + '</div><div class="p">' + esc(i.patrimonio) + '</div></div>' +
       '<div class="dias"><b>' + (dias == null ? '?' : dias) + '</b><span>dia' + (dias === 1 ? '' : 's') + '</span></div></div>' +
       '<div class="d"><span class="onde">' + esc(nomeOnde(m.onde)) + '</span>' + (m.os ? ' &nbsp;OS ' + esc(m.os) : '') +
-      '<br>Origem: ' + esc(i.local || '-') + '<br>Desde ' + esc(soData(m.desde)) + ' · lançado por ' + esc(m.por || '-') +
+      '<br>Origem: ' + esc(origemDe(i)) + '<br>Desde ' + esc(soData(m.desde)) + ' · lançado por ' + esc(m.por || '-') +
       (m.obs ? '<br><em>' + esc(m.obs) + '</em>' : '') + '</div>';
     var a = document.createElement('div'); a.className = 'acoes';
     var bv = document.createElement('button'); bv.className = 'bvoltou'; bv.textContent = '✔ VOLTOU';
@@ -325,8 +327,15 @@ function lancar() {
 
 function voltou(i) {
   var op = operador(); if (!op) return;
-  if (!confirm('Confirmar que ' + i.patrimonio + ' (' + i.nome + ') VOLTOU?\n\nEle sai da lista e fica conferido como EM USO.')) return;
-  API.enviar({ tipo: 'comodo', operador: op, itens: [{ patrimonio: i.patrimonio, obs: '', situacao: 'EM USO' }] })
+  var localVolta = '';
+  if (i.manut && i.manut.origem) {
+    if (!confirm('Confirmar que ' + i.patrimonio + ' (' + i.nome + ') VOLTOU?\n\nEle sai da lista, fica conferido como EM USO e volta para o local ' + i.manut.origem + '.')) return;
+  } else {
+    localVolta = prompt(i.patrimonio + ' (' + i.nome + ') VOLTOU.\n\nO local de origem não é conhecido. Para qual local ele voltou?', 'INTENDENCIA');
+    if (localVolta === null) return;
+    localVolta = localVolta.trim().toUpperCase();
+  }
+  API.enviar({ tipo: 'comodo', operador: op, itens: [{ patrimonio: i.patrimonio, obs: '', situacao: 'EM USO', localVolta: localVolta }] })
     .then(function(d) {
       if (!d.sucesso || !d.confirmados) { modal('❌', d.mensagem || 'Não gravou.', 'Tente de novo.'); return; }
       depoisDeEnviar(i.patrimonio, null, 'EM USO', op);
@@ -399,7 +408,7 @@ function gerarPDF(resumido) {
       h += '<table class="tab"><thead><tr><th>Nº</th><th>Patrimônio</th><th>Item</th><th>Local de origem</th><th>OS</th><th>Desde</th><th class="c">Dias</th><th>Lançado por</th><th>Observação</th></tr></thead><tbody>';
       go.g[o].forEach(function(i, k) {
         var m = i.manut, dias = diasDesde(m.desde);
-        h += '<tr class="' + (dias > 30 ? 'velho' : '') + '"><td>' + (k + 1) + '</td><td class="mono">' + esc(i.patrimonio) + '</td><td>' + esc(i.nome) + '</td><td>' + esc(i.local || '-') +
+        h += '<tr class="' + (dias > 30 ? 'velho' : '') + '"><td>' + (k + 1) + '</td><td class="mono">' + esc(i.patrimonio) + '</td><td>' + esc(i.nome) + '</td><td>' + esc(origemDe(i)) +
           '</td><td>' + esc(m.os || '-') + '</td><td>' + esc(soData(m.desde)) + '</td><td class="c dd">' + (dias == null ? '-' : dias) + '</td><td>' + esc(m.por || '-') + '</td><td>' + esc(m.obs || '-') + '</td></tr>';
       });
       h += '</tbody></table>';

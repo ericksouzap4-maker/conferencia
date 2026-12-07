@@ -36,7 +36,9 @@
     '.manut-box .mout{flex-basis:100%}' +
     '.manut-rot{flex-basis:100%;font-size:11px;letter-spacing:1px;color:#38bdf8;text-transform:uppercase}' +
     '.manut-aviso{margin-top:6px;font-size:12px;font-weight:600;color:#7dd3fc;background:#0a2230;border:1px solid #0c5460;border-radius:6px;padding:4px 8px;display:inline-block}' +
-    '#info .manut-aviso{display:block;margin:0 0 12px;padding:10px 12px;font-size:13px}';
+    '#info .manut-aviso{display:block;margin:0 0 12px;padding:10px 12px;font-size:13px}' +
+    // item que esta fora em manutencao: card sempre azul
+    '.item.manut-fora{background:#0a2230!important;border-color:#38bdf8!important}';
   document.head.appendChild(estilo);
 
   function patDe(sel) {
@@ -92,6 +94,8 @@
     var id = 'ma-' + pat;
     var velho = document.getElementById(id);
     if (velho) velho.parentNode.removeChild(velho);
+    var c = document.getElementById('i-' + pat);
+    if (c) c.classList.remove('manut-fora');
     if (!info) return;
     var a = document.createElement('div');
     a.className = 'manut-aviso'; a.id = id;
@@ -103,6 +107,7 @@
       var card = document.getElementById('i-' + pat);
       var alvo = card && card.querySelector('.iinfo');
       if (alvo) alvo.appendChild(a);
+      if (card) card.classList.add('manut-fora');
     }
   }
 
